@@ -15,7 +15,7 @@ quote or pointer for each entry.
 
 ### Download facts
 
-Last run of `scripts/01_download.py`: started 2026-12-21 03:48:17 PST (11:48:17 UTC), finished 2026-12-21 03:49:11 PST (11:49:11 UTC).
+Last run of `scripts/01_download.py`: started 2026-12-21 10:15:17 PST (18:15:17 UTC), finished 2026-12-21 10:16:22 PST (18:16:22 UTC).
 
 - **Landing page and field list:** https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr
 - **Address of each monthly zip:** `https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_YYYY_M.zip`, with the month written without a leading zero.
@@ -124,6 +124,8 @@ Compared by SHA-256 checksum. Nothing was replaced.
 | `L_AIRPORT_ID.csv` | lookup table for `DestAirportID` | https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_NVecbeg_VQ | 333,075 | `f92b5c2b90620432e020ee8a700c825acdf6ee8d306a8e815e79b13a80664ab7` | 2026-12-21 03:40:20 PST (11:40:20 UTC) | 6,923 × 2 |
 | `L_CANCELLATION.csv` | lookup table for `CancellationCode` | https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_PNaPRYYNgVba | 91 | `2082aaa24741903c542ba4d16e51f61030ad43538f251c611795b27f475ae871` | 2026-12-21 03:40:21 PST (11:40:21 UTC) | 4 × 2 |
 | `L_WEEKDAYS.csv` | lookup table for `DayOfWeek` | https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_jRRXQNlf | 139 | `5cf881d99f413939b65470cedfb2ba0c96440ee0ea18be95ce32cd9ba0d3fbf3` | 2026-12-21 03:40:21 PST (11:40:21 UTC) | 8 × 2 |
+| `L_AIRLINE_ID.csv` | lookup table for `DOT_ID_Reporting_Airline` | https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_NVeYVaR_VQ | 66,859 | `a031f9887467c3f0f78ac0b4c09f51d3a4c8068934fa98bbf7a1a7dfbf0687c3` | 2026-12-21 10:12:36 PST (18:12:36 UTC) | 1,781 × 2 |
+| `L_UNIQUE_CARRIERS.csv` | lookup table for `Reporting_Airline` | https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_haVdhR_PNeeVRef | 54,325 | `df81c49b813e1483430b86ab4e3ed81de6893164b6272987b759ac7c5147c8cb` | 2026-12-21 10:13:48 PST (18:13:48 UTC) | 1,781 × 2 |
 
 <!-- END ontime -->
 
@@ -179,7 +181,7 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 
 ### Download facts
 
-Last run of `scripts/01_download.py`: started 2026-12-21 03:48:17 PST (11:48:17 UTC), finished 2026-12-21 03:49:11 PST (11:49:11 UTC).
+Last run of `scripts/01_download.py`: started 2026-12-21 10:15:17 PST (18:15:17 UTC), finished 2026-12-21 10:16:22 PST (18:16:22 UTC).
 
 - **Landing page and field list:** https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45
 - **How obtained:** by hand, through the form on the landing page; BTS builds the file on request, so the script cannot download it. The analyst's steps, on 21 December 2026: Geography = All, Year = 2025, Period = All Months; fields Passengers, DepPerformed, DepScheduled, Seats, AirlineID, UniqueCarrier, OriginAirportID, Origin, DestAirportID, Dest, Year, Month, Class; then download. BTS named the file `T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip`; the script only measures it.
@@ -199,7 +201,7 @@ Last run of `scripts/01_download.py`: started 2026-12-21 03:48:17 PST (11:48:17 
 | `BTS_T100_field_list_DL_SelectFields_FIM.html` | field list | https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45 | 148,294 | `46dde8daf2fa85ced430db463d24fe0de39ab418ae59489a970e53990b07cbd0` | 2026-12-21 03:40:19 PST (11:40:19 UTC) | – |
 | `L_SERVICE_CLASS.csv` | lookup table for `Class` | https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_fReiVPR_PYNff | 744 | `4408e0f43144d0aa490d0e00f5b8e95b45551c87de4a34aee6b2c7dd69b411ff` | 2026-12-21 03:40:22 PST (11:40:22 UTC) | 14 × 2 |
 
-The airport and airport-ID lookups saved under section 1 also decode T-100's `Origin`, `Dest` and their IDs.
+Four lookups saved under section 1 also decode T-100 columns, because the T-100 field list links them to the same tables. Column names are as in the T-100 file, with the field list's names in brackets: `L_AIRPORT.csv` decodes `ORIGIN` and `DEST` (Origin, Dest); `L_AIRPORT_ID.csv` decodes `ORIGIN_AIRPORT_ID` and `DEST_AIRPORT_ID` (OriginAirportID, DestAirportID); `L_AIRLINE_ID.csv` decodes `AIRLINE_ID` (AirlineID); `L_UNIQUE_CARRIERS.csv` decodes `UNIQUE_CARRIER` (UniqueCarrier).
 
 <!-- END t100 -->
 
@@ -253,7 +255,7 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 
 ### Download facts
 
-Last run of `scripts/01_download.py`: started 2026-12-21 03:48:17 PST (11:48:17 UTC), finished 2026-12-21 03:49:11 PST (11:49:11 UTC).
+Last run of `scripts/01_download.py`: started 2026-12-21 10:15:17 PST (18:15:17 UTC), finished 2026-12-21 10:16:22 PST (18:16:22 UTC).
 
 - **Page:** https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/
 - **Calendar file linked from the page:** https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/holidays.ics

@@ -9,8 +9,9 @@ What it does, in order:
    no longer matches the one recorded the first time, the script stops.
 2. Saves copies of the data dictionaries into data/raw/: the two BTS
    field-list pages, the BTS lookup tables (airports, airport IDs,
-   cancellation codes, weekdays, service class) and the OPM federal-holiday
-   page and calendar file. A copy that already exists is kept as it is.
+   cancellation codes, weekdays, airline IDs, unique carrier codes, service
+   class) and the OPM federal-holiday page and calendar file. A copy that
+   already exists is kept as it is.
 3. Measures every data file: size, SHA-256 checksum (a fingerprint that
    changes if the file changes), rows and columns. For each month it compares
    the CSV inside the downloaded zip with the CSV the analyst downloaded
@@ -59,6 +60,8 @@ LOOKUPS = [
     ("ontime", "DestAirportID", "Y_NVecbeg_VQ", "L_AIRPORT_ID.csv"),
     ("ontime", "CancellationCode", "Y_PNaPRYYNgVba", "L_CANCELLATION.csv"),
     ("ontime", "DayOfWeek", "Y_jRRXQNlf", "L_WEEKDAYS.csv"),
+    ("ontime", "DOT_ID_Reporting_Airline", "Y_NVeYVaR_VQ", "L_AIRLINE_ID.csv"),       # added in prompt 12
+    ("ontime", "Reporting_Airline", "Y_haVdhR_PNeeVRef", "L_UNIQUE_CARRIERS.csv"),  # added in prompt 12
     ("t100", "Class", "Y_fReiVPR_PYNff", "L_SERVICE_CLASS.csv"),
 ]
 PAGES = [  # (source, address, file name for the saved copy)
@@ -495,7 +498,11 @@ def build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics
         L.append(f"| `{st['name']}` | {what} | {st['url']} | {st.get('bytes', 0):,} | `{st.get('sha256', '')}` | "
                  f"{stamp(st['saved']) if 'saved' in st else st['status']} | {rc} |")
     L.append("")
-    L.append("The airport and airport-ID lookups saved under section 1 also decode T-100's `Origin`, `Dest` and their IDs.")
+    L.append("Four lookups saved under section 1 also decode T-100 columns, because the T-100 field list links them to the "
+             "same tables. Column names are as in the T-100 file, with the field list's names in brackets: "
+             "`L_AIRPORT.csv` decodes `ORIGIN` and `DEST` (Origin, Dest); `L_AIRPORT_ID.csv` decodes `ORIGIN_AIRPORT_ID` "
+             "and `DEST_AIRPORT_ID` (OriginAirportID, DestAirportID); `L_AIRLINE_ID.csv` decodes `AIRLINE_ID` (AirlineID); "
+             "`L_UNIQUE_CARRIERS.csv` decodes `UNIQUE_CARRIER` (UniqueCarrier).")
     t100_block = "\n".join(L)
 
     # ---- holidays ----
