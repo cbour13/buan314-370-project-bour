@@ -1,0 +1,107 @@
+# ---------------------------------------------------------------
+# Scratch folder for quick trials
+# ---------------------------------------------------------------
+scratch/
+
+# ---------------------------------------------------------------
+# Temporary files
+# ---------------------------------------------------------------
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+~$*
+.~lock.*#
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# LaTeX build files (the .tex source and the final PDF stay tracked)
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.nav
+*.snm
+
+# ---------------------------------------------------------------
+# Operating-system clutter
+# ---------------------------------------------------------------
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+# Linux
+.directory
+.Trash-*
+
+# ---------------------------------------------------------------
+# Files that hold passwords or keys
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+.netrc
+.pgpass
+.htpasswd
+.pypirc
+.Renviron
+kaggle.json
+credentials*.json
+client_secret*.json
+service-account*.json
+token.json
+*.token
+secrets.*
+*.secret
+*.secrets
+*password*
+*passwd*
+.claude/settings.local.json
+
+# ---------------------------------------------------------------
+# Raw data: kept out of the repository; download it again from BTS
+# ---------------------------------------------------------------
+data/raw/
+
+# ---------------------------------------------------------------
+# Files over 50 MB
+# ---------------------------------------------------------------
+# .gitignore patterns can't match on file size. The pre-commit hook in
+# .githooks/ adds any staged file over 50 MB to the list below.
+# Turn it on once after `git init`:  git config core.hooksPath .githooks

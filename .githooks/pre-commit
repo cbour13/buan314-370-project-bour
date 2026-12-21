@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Keep files over 50 MB out of Git.
+# Each staged file over the limit is unstaged and its path is added to
+# .gitignore, then the commit stops so you can stage .gitignore and retry.
+# Turn on once after `git init`:  git config core.hooksPath .githooks
+
+limit=$((50 * 1024 * 1024))
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+blocked=0
+while IFS= read -r -d '' f; do
+  [ -f "$f" ] || continue
+  size=$(wc -c < "$f" | tr -d ' ')
+  if [ "$size" -gt "$limit" ]; then
+    git rm --cached --quiet -- "$f"
+    grep -qxF "/$f" .gitignore 2>/dev/null || printf '/%s\n' "$f" >> .gitignore
+    echo "pre-commit: '$f' is over 50 MB. Unstaged it and added it to .gitignore." >&2
+    blocked=1
+  fi
+done < <(git diff --cached --name-only --diff-filter=AM -z)
+
+if [ "$blocked" -eq 1 ]; then
+  echo "pre-commit: commit stopped. Stage .gitignore and commit again." >&2
+  exit 1
+fi
+exit 0
