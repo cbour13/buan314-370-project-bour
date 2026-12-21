@@ -1,6 +1,6 @@
 # Wrangling Log
 
-Steps from the prompt 15 cleaning plan, in the order the scripts carry them out. P numbers are the problems in [data_audit.md](data_audit.md). R1 to R4 are the row restrictions that define the project's rows, restated in prompt 15. When the scripts ran on 21 December 2026, every count the plan predicted matched.
+Steps from the prompt 15 cleaning plan, in the order the scripts carry them out. P numbers are the problems in [data_audit.md](data_audit.md). R1 to R4 are the row restrictions that define the project's rows, restated in prompt 15. When the scripts ran on 21 December 2026, every count the plan predicted matched. Step 36 was added in prompt 17; its checks are the counts worked out in memory before it was added.
 
 | Step | Script | Action | Variables affected | Rows before | Rows after | Reason |
 |---|---|---|---|---|---|---|
@@ -39,7 +39,8 @@ Steps from the prompt 15 cleaning plan, in the order the scripts carry them out.
 | 29 | 03_build_hourly.py | holiday = 1 in the 24 hours of each of the 11 OPM 2025 holiday dates (12 entries; 264 hours) | holiday | 8,760 | 8,760 | Plan step 29 (a) |
 | 30 | 03_build_hourly.py | hour (0–23), weekday (1 = Monday … 7 = Sunday) and month (1–12) from hour_start | hour, weekday, month | 8,760 | 8,760 | Plan step 30 (a) |
 | 31 | 03_build_hourly.py | avg_depdelay_departed and avg_arrdelay_landed_prev60 not made | none | 8,760 | 8,760 | Plan step 31 (a) |
+| 36 | 03_build_hourly.py | projected_shift = estimated passengers shifting into the hour − shifting out. Only flights that departed strictly before the hour's decision time count; a departed flight's projected arrival is its scheduled arrival + DepDelay. Shifting in: departed flights scheduled for another hour whose projected arrival is in this hour (21,293 flights, 3,117,724.9 passengers over the year). Shifting out: departed flights scheduled for this hour whose projected arrival is in another hour (15,665 flights, 2,296,284.7 passengers). 0 hours missing; exactly 0 in 1,221 hours | projected_shift | 8,760 | 8,760 | Step 36 as defined in prompt 17; overdue, cancelled and not-yet-due flights are left to overdue_at_decision |
 | 32 | 03_build_hourly.py | Renamed 6 columns: hour → hour_of_day, weekday → day_of_week, scheduled → scheduled_flights, landed → landed_flights, departed → departed_by_decision, overdue → overdue_at_decision | those 6 | 8,760 | 8,760 | Plan step 32 (a) |
-| 33 | 03_build_hourly.py | Set types: hour_start date-time; 9 count and 0/1 columns whole numbers; 3 passenger columns decimals | all 13 | 8,760 | 8,760 | Plan step 33 (a) |
-| 34 | 03_build_hourly.py | Checked 8,760 unique hours, 183,793 flights joined, 183,780 scheduled, 182,372 landed, 1,113 any_cxl_div hours, 264 holiday hours and 0 missing pax_gap, then saved `data/processed/las_hourly_2025.csv` (8,760 rows × 13 columns) | all 13 | 8,760 | 8,760 | Plan step 34 (a) |
-| 35 | 03_build_hourly.py | Steps 2 to 34 in one script, in build order. It prints the rows before and after each step, and stops without saving if a count differs from the plan | none | — | — | Plan step 35 (a): no in-between data file |
+| 33 | 03_build_hourly.py | Set types: hour_start date-time; 9 count and 0/1 columns whole numbers; 4 passenger columns decimals | all 14 | 8,760 | 8,760 | Plan step 33 (a) |
+| 34 | 03_build_hourly.py | Checked 8,760 unique hours, 183,793 flights joined, 183,780 scheduled, 182,372 landed, 1,113 any_cxl_div hours, 264 holiday hours, 0 missing pax_gap and 14 columns, then saved `data/processed/las_hourly_2025.csv` (8,760 rows × 14 columns) | all 14 | 8,760 | 8,760 | Plan step 34 (a) |
+| 35 | 03_build_hourly.py | Steps 2 to 34 and 36 in one script, in build order. It prints the rows before and after each step, and stops without saving if a count differs from the plan | none | — | — | Plan step 35 (a): no in-between data file |

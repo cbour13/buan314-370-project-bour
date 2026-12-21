@@ -3,8 +3,9 @@
 Run from anywhere:   python3 scripts/03_build_hourly.py
 
 What it does: reads the raw BTS and OPM files in data/raw (it never changes them), carries out the
-cleaning steps the analyst approved in the prompt 15 plan, in the order the build needs them, and
-writes data/processed/las_hourly_2025.csv: one row per local clock hour of 2025 (8,760 rows).
+cleaning steps the analyst approved in the prompt 15 plan, plus step 36 (projected_shift, defined in
+prompt 17), in the order the build needs them, and writes data/processed/las_hourly_2025.csv: one row
+per local clock hour of 2025 (8,760 rows, 14 columns).
 
 Step numbers are the plan's. R1 to R4 are the row restrictions that define the project's rows
 (Dest = LAS; the December 2024 rule; T-100 class F into LAS), restated in prompt 15.
@@ -56,7 +57,7 @@ RENAME = {"hour": "hour_of_day", "weekday": "day_of_week", "scheduled": "schedul
           "landed": "landed_flights", "departed": "departed_by_decision", "overdue": "overdue_at_decision"}
 FINAL = ["hour_start", "hour_of_day", "day_of_week", "month", "holiday", "scheduled_flights",
          "est_sched_pax", "landed_flights", "est_landed_pax", "pax_gap", "any_cxl_div",
-         "departed_by_decision", "overdue_at_decision"]
+         "departed_by_decision", "overdue_at_decision", "projected_shift"]
 
 
 # ---------------------------------------------------------------------------
@@ -453,6 +454,36 @@ def build_hours(F):
 
     # Step 31
     report("31", "avg_depdelay_departed and avg_arrdelay_landed_prev60 are not made", len(H), len(H), values=0)
+
+    # Step 36 (prompt 17): projected_shift. Only flights that departed strictly before the hour's
+    # decision time count. A departed flight's projected arrival = scheduled arrival + DepDelay.
+    # Shifting in: departed flights scheduled for another hour whose projected arrival is in this hour.
+    # Shifting out: departed flights scheduled for this hour whose projected arrival is in another hour.
+    # Flights with no DepDelay never count as departed, so they are never part of it.
+    two_hours = pd.Timedelta(hours=2)
+    F["proj_arr"] = F.sched_arr + pd.to_timedelta(F.DepDelay.astype("float64"), unit="m")
+    F["proj_hour"] = F.proj_arr.dt.floor("h")
+    moved = F.proj_arr.notna() & (F.proj_hour != F.sched_hour)
+    shift_in = moved & (F.act_dep < F.proj_hour - two_hours) & F.proj_hour.between(hours[0], hours[-1])
+    shift_out = moved & (F.act_dep < F.decision) & in_s
+    pax_in = F[shift_in].groupby("proj_hour").est_pax.sum().reindex(hours, fill_value=0.0)
+    pax_out = F[shift_out].groupby("sched_hour").est_pax.sum().reindex(hours, fill_value=0.0)
+    H["projected_shift"] = (pax_in - pax_out).to_numpy()
+    report("36", "projected_shift = estimated passengers shifting into the hour − shifting out, from flights "
+           "departed strictly before the decision time (projected arrival = scheduled arrival + DepDelay)",
+           len(H), len(H), values=len(H))
+    expect("flights shifting in", int(shift_in.sum()), 21_293)
+    expect("flights shifting out", int(shift_out.sum()), 15_665)
+    expect("passengers shifting in over the year (1 decimal)", round(pax_in.sum(), 1), 3_117_724.9)
+    expect("passengers shifting out over the year (1 decimal)", round(pax_out.sum(), 1), 2_296_284.7)
+    expect("hours with projected_shift exactly 0", int((H.projected_shift == 0).sum()), 1_221)
+    expect("hours with projected_shift missing", int(H.projected_shift.isna().sum()), 0)
+    expect("mean projected_shift (2 decimals)", round(H.projected_shift.mean(), 2), 93.77)
+    expect("smallest projected_shift (2 decimals)", round(H.projected_shift.min(), 2), -1_279.61)
+    expect("largest projected_shift (2 decimals)", round(H.projected_shift.max(), 2), 3_397.93)
+    expect("projected_shift at 2025-07-11 21:00 (1 decimal)",
+           round(H.loc[H.hour_start == pd.Timestamp("2025-07-11 21:00"), "projected_shift"].iloc[0], 1), 656.0)
+    COUNT["shift in"], COUNT["shift out"] = (int(shift_in.sum()), pax_in.sum()), (int(shift_out.sum()), pax_out.sum())
     return H
 
 
@@ -465,7 +496,7 @@ def finish(H):
     # Step 33
     ints = ["hour_of_day", "day_of_week", "month", "holiday", "scheduled_flights", "landed_flights",
             "any_cxl_div", "departed_by_decision", "overdue_at_decision"]
-    decs = ["est_sched_pax", "est_landed_pax", "pax_gap"]
+    decs = ["est_sched_pax", "est_landed_pax", "pax_gap", "projected_shift"]
     H[ints] = H[ints].astype("int64")
     H[decs] = H[decs].astype("float64")
     if not pd.api.types.is_datetime64_any_dtype(H.hour_start):
@@ -485,6 +516,7 @@ def save(H, F):
     expect("any_cxl_div hours", int(H.any_cxl_div.sum()), 1_113)
     expect("holiday hours", int(H.holiday.sum()), 264)
     expect("missing pax_gap", int(H.pax_gap.isna().sum()), 0)
+    expect("columns", H.shape[1], 14)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     H.to_csv(OUT, index=False, date_format="%Y-%m-%d %H:%M")
     report("34", f"save {OUT.relative_to(ROOT)}", len(H), len(H))
@@ -501,6 +533,8 @@ def main():
           f"{c['kept flights']:,} kept flights -> {len(H):,} hours")
     print(f"    T-100 rows {c['T-100 rows read']:,} -> {c['class F']:,} class F -> {c['class F into LAS']:,} "
           f"into LAS -> {c['route-months']:,} route-months")
+    print(f"    projected_shift: {c['shift in'][1]:,.1f} passengers shifting in ({c['shift in'][0]:,} flights), "
+          f"{c['shift out'][1]:,.1f} shifting out ({c['shift out'][0]:,} flights)")
 
 
 if __name__ == "__main__":

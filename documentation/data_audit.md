@@ -851,4 +851,4 @@ Columns: `Unnamed: 109` (values present in 0 kept rows).
 - **Implied speed** = Distance ÷ AirTime × 60. The limits of 100 and 650 miles per hour were chosen by the assistant, not taken from BTS.
 - **Variant spellings** compare values in one column after ignoring capital letters, spaces and punctuation. The code-to-name checks count codes that appear with more than one name or ID in the kept rows.
 - **Example rows** are the first rows in file order that show the problem; nothing was sampled at random.
-- **The audit code** ran in memory from a temporary folder outside the project, as this prompt allowed only this file and one prompt-log row to be written. It is not saved in `scripts/`.
+- **The audit code** is `scripts/02_audit.py`. It first ran from a temporary folder outside the project (prompt 14) and was saved as a numbered script in prompt 16. Rerunning it rewrites this file.

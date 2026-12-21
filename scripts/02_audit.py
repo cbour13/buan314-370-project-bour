@@ -720,7 +720,7 @@ w("- **Negative-value check** covered: " + ", ".join(f"`{c}`" for c in NONNEG) +
 w(f"- **Implied speed** = Distance ÷ AirTime × 60. The limits of {SPEED_LO} and {SPEED_HI} miles per hour were chosen by the assistant, not taken from BTS.")
 w("- **Variant spellings** compare values in one column after ignoring capital letters, spaces and punctuation. The code-to-name checks count codes that appear with more than one name or ID in the kept rows.")
 w("- **Example rows** are the first rows in file order that show the problem; nothing was sampled at random.")
-w("- **The audit code** ran in memory from a temporary folder outside the project, as this prompt allowed only this file and one prompt-log row to be written. It is not saved in `scripts/`.")
+w("- **The audit code** is `scripts/02_audit.py`. It first ran from a temporary folder outside the project (prompt 14) and was saved as a numbered script in prompt 16. Rerunning it rewrites this file.")
 open(OUT, "w", encoding="utf-8").write("\n".join(L) + "\n")
 print(f"wrote {OUT} ({time.time()-t0:.0f}s)")
 
