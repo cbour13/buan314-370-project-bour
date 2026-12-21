@@ -19,8 +19,8 @@ This is a course project in exploratory data analysis. I am the analyst and deci
 ## Documentation (do this without being asked)
 - After any step that changes rows or columns, add a row to documentation/wrangling_log.md: step number, what changed, why, rows before, rows after, script name.
 - Whenever a variable is created, renamed or recoded, update documentation/codebook.md.
-- After each prompt, add an entry to documentation/prompt_log.md: date, my prompt as I wrote it, a one-line summary of what you did, the files you changed.
-- After each prompt, also add a full record to documentation/ai_prompt_log/ named NNN_short_title.md: my prompt as I wrote it, every step you took (commands, code run, web pages and helpers used), your reply word for word, the files you changed, and anything you assumed.
+- After each prompt, add one row to documentation/prompt_log.md with four things: the date, my prompt as I wrote it, a one-line summary of what you did, and the files you changed. Number the row after the last one and leave the other columns empty for me.
+- Do not write full records, transcripts or copies of your replies to any file. The files already in documentation/ai_prompt_log/ (prompts 1 to 11) stay as they are; do not add to them or change them.
 - Take variable definitions from the source's data dictionary. If something is undocumented, write UNDOCUMENTED. Do not guess.
 
 ## Models

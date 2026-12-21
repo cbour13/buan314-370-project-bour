@@ -25,7 +25,7 @@ An exploratory data analysis in Python, built so that anyone can rerun it from t
 | [codebook.md](documentation/codebook.md) | One row per variable |
 | [wrangling_log.md](documentation/wrangling_log.md) | One row per cleaning step |
 | [prompt_log.md](documentation/prompt_log.md) | What I asked the AI assistant and what came back, one row per request |
-| [ai_prompt_log/](documentation/ai_prompt_log/) | The full record of each request: the prompt, every step, the code run, and the reply |
+| [ai_prompt_log/](documentation/ai_prompt_log/) | Full records of prompts 1 to 11, kept as written; later prompts are logged only in prompt_log.md |
 | [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner |
 
 ## How to run it
