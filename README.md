@@ -40,9 +40,9 @@ BTS lookup tables and the two BTS field-list pages are saved with them as data d
 
 ## Software
 
-**Python 3.14.5**, with the packages in [requirements.txt](requirements.txt). The five the scripts load by name are numpy 2.5.4, pandas 3.0.6, pyarrow 26.0.1, matplotlib 3.11.2 and statsmodels 0.15.0. These are the versions used to produce the files committed here. A plain-text list of all of them is in [documentation/software_versions.txt](documentation/software_versions.txt).
+**Python 3.14.5**, with the packages in [requirements.txt](requirements.txt). To check your version, run `python3 --version`. If it shows another one, or none, install 3.14.5 from [python.org](https://www.python.org/downloads/release/python-3145/), open a new terminal window and check again. The five the scripts load by name are numpy 2.5.4, pandas 3.0.6, pyarrow 26.0.1, matplotlib 3.11.2 and statsmodels 0.15.0. These are the versions used to produce the files committed here. A plain-text list of all of them is in [documentation/software_versions.txt](documentation/software_versions.txt).
 
-**Time and space:** about 10 minutes, nearly all of it downloading, and about 4 GB of free disk space. With the raw files already in place, it takes under a minute.
+**Time and space:** about 10 minutes, nearly all of it downloading, and about 5 GB of free disk space. With the raw files already in place, it takes under a minute.
 
 ## Run everything in five steps
 
@@ -93,9 +93,9 @@ It should say there is nothing to commit. That means every table, every figure a
 
 **To run it again without downloading:** `python3 scripts/run_all.py --skip-download`. It first checks that every raw file is there and matches its recorded checksum.
 
-## If step 1 stops with a checksum message
+## If step 3 stops with a checksum message
 
-"Step 1" here is the download script, `scripts/01_download.py`, which the master script runs for you. It compares each file with the checksum recorded when I downloaded it, and stops if they differ. There are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
+The download happens in step 3, when the master script runs `scripts/01_download.py`, shown as "[2 of 8]". That script's own message still calls this section "If step 1 stops with a checksum message". The script compares most files with the checksum recorded when I downloaded them, and stops if one differs. Three files change with every download, so they are not compared this way: [documentation/data_provenance.md](documentation/data_provenance.md) names them and says why. If it stops, there are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
 
 | The file named in the message | Second try | What it means |
 |---|---|---|
@@ -171,15 +171,15 @@ presentation/        slides and the link to the recording (placeholder)
 | [interactive_plan.md](documentation/interactive_plan.md) | The plan for the interactive report |
 | [software_versions.txt](documentation/software_versions.txt) | The Python version and every package version, as plain text |
 | [prompt_log.md](documentation/prompt_log.md) | What I asked the AI assistant and what came back, one row per request |
-| [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner |
+| [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner (in progress) |
 | [ai_prompt_log/](documentation/ai_prompt_log/) | Full records of prompts 1 to 11: [001](documentation/ai_prompt_log/001_project_setup.md), [002](documentation/ai_prompt_log/002_raw_data_audit.md), [003](documentation/ai_prompt_log/003_prompt_log_folder.md), [004](documentation/ai_prompt_log/004_hourly_table_correlations.md), [005](documentation/ai_prompt_log/005_t100_link_check.md), [006](documentation/ai_prompt_log/006_hourly_passengers_join.md), [007](documentation/ai_prompt_log/007_data_source_scorecard.md), [008](documentation/ai_prompt_log/008_proposal_rescore.md), [009](documentation/ai_prompt_log/009_proposal_edits_stopped.md), [010](documentation/ai_prompt_log/010_git_setup_and_push.md), [011](documentation/ai_prompt_log/011_download_script_and_provenance.md) |
 
 ## AI-use statement
 
-I used the following  AI tools from Anthropic on this project the Claude chat assistant, and Claude Code in VS Code.
+I used the following  AI tools from Anthropic on this project: the Claude chat assistant, and Claude Code in VS Code.
 
-Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including a fresh-copy test of the repository, for which I turned on its ultracode setting. The chat assistant explained the assignment, helped with clarity read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of this report (data, preparation and appendices) from my repository's results. Moreover I used it write better prompts quicker. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTex files.
+Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including a fresh-copy test of the repository, for which I turned on its ultracode setting. The chat assistant explained the assignment, helped with clarity and read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of the static report (data, preparation and appendices) from my repository's results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.
 
 I chose the topic, the decision-maker and the three problem statements. I made every scope and cleaning decision, including moving the prediction to two hours ahead and counting passengers instead of flights. I wrote my expectations before seeing the results, then wrote the findings, the model interpretation, the recommendations and the limitations. I picked which recommendations to make and which predictors to use.
 
-How I checked it. I did not accept output on trust. Each script printed checks that passed or failed, the hourly table was validated against 12 tests, and the repository reproduced all 79 outputs byte for byte on a fresh copy. I caught errors myself, such as a broken line in one figure, and the AI tools caught errors in each other's work. Every prompt is recorded in the prompt log
+How I checked it. I did not accept output on trust. Each script printed checks that passed or failed, the hourly table was validated against 12 tests, and the repository reproduced all 79 outputs byte for byte on a fresh copy. I caught errors myself, such as a broken line in one figure, and the AI tools caught errors in each other's work. Every prompt is recorded in the prompt log.

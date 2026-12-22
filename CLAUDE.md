@@ -4,7 +4,7 @@
 This is a course project in exploratory data analysis. I am the analyst and decision-maker. You write and run the code. I am not a programmer, so explain what you did in plain English.
 
 ## Tools
-- Language: [R | Python] for all data work, analysis, models and figures. Do not switch languages.
+- Language: Python for all data work, analysis, models and figures. Do not switch languages.
 - Visualizations are prototyped with any plotting library in that language. The finished versions are saved by the numbered scripts, and those files are the ones used in the LaTeX report and in the slides. Quick trials go in the scratch folder.
 - The HTML report shows the same visualizations, rebuilt in its own CSS and JavaScript. Do not paste image files into it.
 - The static report is LaTeX, compiled in Overleaf.
