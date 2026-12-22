@@ -67,8 +67,8 @@ M1_TARGET = "pax_gap"
 M1_NUMERIC = ["projected_shift", "scheduled_flights", "overdue_at_decision"]
 # Titles in the analyst's words; the script checks the numbers and claims in them before saving.
 M1_TITLE = "In a typical hour Model 1 misses by 244 passengers, against 331 for the timetable"
-M1_ERRORS_TITLE = ("Model 1's errors average close to zero at every level of prediction, but single hours still "
-                   "miss by several hundred passengers either way")
+M1_ERRORS_TITLE = ("Model 1's errors average close to zero in every tenth of its predictions, but single hours "
+                   "still miss by several hundred passengers either way")
 M2_TITLE = ("Model 2 gives hours with a cancellation or diversion a higher probability, but rarely reaches the "
             "0.5 needed to call one")
 M2_TARGET = "any_cxl_div"
@@ -352,6 +352,8 @@ def model1(H):
     expect("title: mean error within 50 passengers of 0 in every tenth", bool((D.iloc[:, 4].abs() < 50).all()), True)
     expect("title: 1 hour in 10 misses by 300 or more each way in every tenth",
            bool((D.iloc[:, 5] <= -300).all() and (D.iloc[:, 6] >= 300).all()), True)
+    high = err[pred > 1000]
+    expect("note: 47 hours predicted above 1,000, on average 498 too low", (len(high), round(high.mean())), (47, 498))
     expect("hours in the ten error groups", int(D["Hours (n)"].sum()), len(U))
     stop_on_problems()
 
@@ -390,7 +392,9 @@ def model1(H):
             more="\nRoot mean squared error: 456 against 603.")
     scatter(pred, err, "model1_errors_vs_predicted", M1_ERRORS_TITLE,
             "zero", "No error", "Predicted passenger gap (estimated passengers per hour)",
-            "Prediction error, actual minus predicted (estimated passengers)", len(U), 5.2)
+            "Prediction error, actual minus predicted (estimated passengers)", len(U), 5.2,
+            more=f"\nIn the {len(high)} hours predicted above 1,000 passengers, the model comes in "
+                 f"{high.mean():.0f} too low on average.")
     print(f"Saved to {OUT.relative_to(ROOT)}/: model1_estimates.csv, model1_fit.csv, "
           "model1_errors_by_tenth.csv and model1_equation.txt")
     print(f"Saved to {FIG.relative_to(ROOT)}/: model1_predicted_vs_actual and model1_errors_vs_predicted "
