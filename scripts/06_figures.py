@@ -20,10 +20,14 @@ Writes each figure to output/figures/ as PNG and PDF:
   of flights overdue at the decision time, as a solid line with a point per
   group for 0 to 7 and a dashed segment on to the open-ended "8 or more";
   the hours in each group printed under it (report size, 6.5 in wide).
+- q09_gap_by_shift: every hour as a point, projected_shift across and
+  pax_gap up, coloured by any_cxl_div, with a dashed line where the gap
+  equals the projected shift and a solid line through the median gap of each
+  of the 10 projected-shift bands (report size, 6.5 in wide).
 - q10_nov_daily: the share of each November 2025 date's 24 hours with
   any_cxl_div = 1, as bars in date order coloured by flight-cut day (7 to 16
-  November), with a dashed line at the share for the whole year (report size,
-  6.5 in wide).
+  November) and outlined, with a dashed line at the share for the whole year
+  (report size, 6.5 in wide).
 
 Each figure has the analyst's finding as its title and a short note with the
 source and the number of rows. Before drawing, the script
@@ -42,6 +46,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/
 import figure_style as fs  # noqa: E402  the project's figure style and colours
 import matplotlib.pyplot as plt  # noqa: E402  (after figure_style, which selects the file-only backend)
+from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from matplotlib.ticker import FuncFormatter, MultipleLocator  # noqa: E402
 from matplotlib.transforms import blended_transform_factory, offset_copy  # noqa: E402
@@ -83,6 +88,19 @@ Q10_CUT_DAYS = (7, 16)
 # output/tables/q06_cxl_overall.csv. The script checks these counts.
 Q10_GROUPS = {"cut": (240, 116), "other": (480, 39)}
 YEAR_CXL = (8760, 1113)
+
+TITLE["q09_gap_by_shift"] = ("About half to two-thirds of the passengers projected to shift into an hour show up "
+                             "as extra")
+# The bands of output/tables/q09_by_shift_band.csv, made by make_bands() in 05_explore.py: hours with
+# projected_shift exactly 0 form one band; the rest are cut into 10 bands of equal size. For bands 1 to 10:
+# (hours, median projected_shift, median pax_gap). The script checks these; the solid line joins them.
+Q9_ZERO_BAND = "0 (projected_shift exactly 0)"
+Q9_ZERO_HOURS = 1221
+Q9_BANDS = {"1": (754, -461.85, -518.26), "2": (754, -259.01, -291.01), "3": (754, -146.13, -186.10),
+            "4": (754, -32.27, -151.00), "5": (757, 53.24, -21.12), "6": (750, 143.60, 129.02),
+            "7": (757, 197.81, 163.03), "8": (751, 308.60, 160.20), "9": (754, 454.11, 230.29),
+            "10": (754, 752.87, 490.89)}
+Q9_POINTS = {0: 7647, 1: 1113}  # hours with any_cxl_div = 0 and = 1, as in q06_cxl_overall.csv
 
 # The hours the Q3 title names, with their mean pax_gap in output/tables/q03_by_hour_of_day.csv.
 # The script checks these means and prints them, rounded, on these bars only.
@@ -159,6 +177,26 @@ def print_nov_summary(D):
         f"Hours with: {fs.short_label('any_cxl_div')}": D["cxl"].to_numpy(),
         "% (bar height)": D["pct"].round(1).to_numpy(),
         "Bar colour": [fs.CATEGORY["flight_cut_day"]["cut" if c else "other"].label for c in D["cut"]],
+    }).to_string(index=False))
+
+
+def shift_summary(H):
+    """For each band of projected_shift (bands as in 05_explore.py): hours, median projected_shift and
+    median pax_gap; as in q09_by_shift_band.csv."""
+    band = pd.Series(ex.make_bands(H["projected_shift"], Q9_ZERO_BAND), index=H.index, name="band")
+    g = H.groupby(band, observed=True)
+    B = pd.DataFrame({"hours": g.size(), "shift": g["projected_shift"].median(), "gap": g["pax_gap"].median()})
+    B.index = B.index.astype(str)
+    return B
+
+
+def print_shift_summary(B):
+    print(pd.DataFrame({
+        "Band": B.index,
+        "Hours (n)": B["hours"].to_numpy(),
+        "Median projected_shift (x on the line)": B["shift"].round(2).to_numpy(),
+        "Median pax_gap (y on the line)": B["gap"].round(2).to_numpy(),
+        "On the solid line": ["no (shift exactly 0)" if b == Q9_ZERO_BAND else "yes" for b in B.index],
     }).to_string(index=False))
 
 
@@ -307,6 +345,11 @@ def draw_overdue(O, n):
     return fig
 
 
+# Q10: a thin outline, darker than both bar colours, on every bar and legend square. It gives the
+# yellow (2.05:1 against white) an edge at 5.7:1.
+Q10_OUTLINE = (fs.TEXT_SECONDARY, 0.6)  # colour, width in points
+
+
 def draw_nov_daily(D, year_pct):
     """Q10: share of each November date's 24 hours with a cancellation or diversion, bars in date order
     coloured by flight-cut day, with a reference line at the share for the whole year."""
@@ -324,7 +367,9 @@ def draw_nov_daily(D, year_pct):
 
     # Legend under the title: the two bar colours
     pad = 0.1 / h
-    handles = [Patch(facecolor=cats[k].colour, label=cats[k].label) for k in ("cut", "other")]
+    edge, edge_w = Q10_OUTLINE
+    handles = [Patch(facecolor=cats[k].colour, edgecolor=edge, linewidth=edge_w, label=cats[k].label)
+               for k in ("cut", "other")]
     leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(fs.MARGIN / w, top - pad),
                      ncol=2, borderaxespad=0, borderpad=0, handlelength=1.1, handleheight=0.8,
                      handletextpad=0.4, columnspacing=1.4)
@@ -338,7 +383,9 @@ def draw_nov_daily(D, year_pct):
     ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
 
     x = D.index.to_numpy()
-    ax.bar(x, D["pct"], width=0.7, color=[cats["cut" if c else "other"].colour for c in D["cut"]], zorder=2)
+    # Every bar outlined; a date with 0% has no bar, so nothing is outlined there
+    ax.bar(x, D["pct"], width=0.7, color=[cats["cut" if c else "other"].colour for c in D["cut"]], zorder=2,
+           edgecolor=edge, linewidth=[edge_w if v > 0 else 0 for v in D["pct"]])
 
     # The share for the whole year: a thin dashed line across the bars, named over the empty 3 to 6 November
     ax.axhline(year_pct, color=fs.TEXT, linewidth=0.8, linestyle=(0, (4, 2)), zorder=3)
@@ -353,6 +400,72 @@ def draw_nov_daily(D, year_pct):
     ax.set_xticklabels([str(d) for d in x])
     ax.set_xlabel("Date in November 2025", labelpad=6)
     fs.save(fig, FIG / "q10_nov_daily")
+    return fig
+
+
+def draw_gap_by_shift(H, B):
+    """Q9: every hour as a point, projected_shift across and pax_gap up, coloured by any_cxl_div (hours with
+    a cancellation or diversion on top); a dashed line where the gap equals the projected shift, and a solid
+    line through the median gap of each of the 10 projected-shift bands."""
+    fs.apply("report")
+    pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
+    cats = fs.CATEGORY["any_cxl_div"]
+    w, h = fs.REPORT_WIDTH, 6.0
+    fig = plt.figure(figsize=(w, h))
+    top = fs.title(fig, TITLE["q09_gap_by_shift"])
+    n_zero = int((H["projected_shift"] == 0).sum())
+    bottom = fs.note(fig, f"{SOURCE} {len(H):,} hours, of which {n_zero:,} have a projected shift of "
+                          "exactly\u00a00.")
+
+    # Legend under the title: the two point colours (drawn larger and solid so they read clearly) in the
+    # first row, the two lines in the second. The lines are named here, not beside them: every place next
+    # to the lines inside the plot would cover points.
+    dashed, solid = dict(color=fs.TEXT, linewidth=0.8, linestyle=(0, (4, 2))), \
+        dict(color=fs.TEXT, linewidth=1.75, marker="o", markersize=4, markeredgewidth=0)
+    dot = [Line2D([], [], linestyle="none", marker="o", markersize=6, markeredgewidth=0, color=cats[k].colour,
+                  label=cats[k].label) for k in (0, 1)]
+    handles = [dot[0], Line2D([], [], label="if every projected passenger showed up", **dashed),
+               dot[1], Line2D([], [], label="what typically happened", **solid)]  # filled column by column
+    pad = 0.1 / h
+    leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(fs.MARGIN / w, top - pad), ncol=2,
+                     borderaxespad=0, borderpad=0, handlelength=2.2, handletextpad=0.5, columnspacing=1.4,
+                     labelspacing=0.4)
+
+    # Label of the vertical axis, read across, above the plot
+    ylab = fig.text(fs.MARGIN / w, fs.edges(fig, leg)[0] - pad, "Passenger gap (estimated passengers per hour)",
+                    ha="left", va="top", fontsize=lab)
+    ax_top = fs.edges(fig, ylab)[0] - 0.1 / h
+    ax_bottom = bottom + 0.62 / h
+    left, right = fs.MARGIN + 0.5, w - fs.MARGIN
+    ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
+
+    # Every hour, small and see-through; hours with a cancellation or diversion drawn last, on top
+    for k, z in ((0, 2), (1, 2.1)):
+        P = H[H["any_cxl_div"] == k]
+        ax.scatter(P["projected_shift"], P["pax_gap"], s=3, color=cats[k].colour, alpha=0.35, linewidths=0,
+                   zorder=z, clip_on=False)
+
+    # Axes cover every point, with a small margin
+    x, y = H["projected_shift"], H["pax_gap"]
+    mx, my = 0.03 * (x.max() - x.min()), 0.03 * (y.max() - y.min())
+    ax.set_xlim(x.min() - mx, x.max() + mx)
+    ax.set_ylim(y.min() - my, y.max() + my)
+
+    # Where the gap would equal the projected shift: thin, dashed, across the whole plot
+    lo, hi = max(ax.get_xlim()[0], ax.get_ylim()[0]), min(ax.get_xlim()[1], ax.get_ylim()[1])
+    ax.plot([lo, hi], [lo, hi], zorder=3, **dashed)
+    # What typically happened: the median gap of each band at the band's median shift (bands 1 to 10)
+    L = B.drop(index=Q9_ZERO_BAND)
+    ax.plot(L["shift"], L["gap"], zorder=4, **solid)
+
+    ax.xaxis.set_major_locator(MultipleLocator(1000))
+    ax.yaxis.set_major_locator(MultipleLocator(1000))
+    fmt = FuncFormatter(lambda v, _: fs.minus(v, ",.0f"))
+    ax.xaxis.set_major_formatter(fmt)
+    ax.yaxis.set_major_formatter(fmt)
+    ax.spines["left"].set_visible(False)
+    ax.set_xlabel("Projected passenger shift, two hours ahead (estimated passengers)", labelpad=6)
+    fs.save(fig, FIG / "q09_gap_by_shift")
     return fig
 
 
@@ -569,6 +682,17 @@ def main():
     expect("hours and hours with a cancellation or diversion in 2025, as in q06", year, YEAR_CXL)
     year_pct = 100 * year[1] / year[0]
 
+    # Q9: the projected-shift bands, and the points in each colour
+    B = shift_summary(H)
+    expect("projected-shift bands", list(B.index), [Q9_ZERO_BAND] + list(Q9_BANDS))
+    expect("hours with projected_shift exactly 0", int(B.loc[Q9_ZERO_BAND, "hours"]), Q9_ZERO_HOURS)
+    for band, planned in Q9_BANDS.items():
+        expect(f"hours, median projected_shift and median pax_gap, band {band}, as in q09",
+               (int(B.loc[band, "hours"]), round(B.loc[band, "shift"], 2), round(B.loc[band, "gap"], 2)), planned)
+    expect("hours in all bands", int(B["hours"].sum()), 8760)
+    expect("hours by any_cxl_div (points in each colour)",
+           {k: int(v) for k, v in H["any_cxl_div"].value_counts().sort_index().items()}, Q9_POINTS)
+
     # The correlation matrix, computed as in 05_explore.py
     C, n_corr, _, _ = ex.correlation_tables(H)
     expect("hours used in the correlation matrix", n_corr, 8760)
@@ -597,10 +721,13 @@ def main():
         print(f"{fs.CATEGORY['flight_cut_day'][key].label}: {cxl} of {hours} hours, {100 * cxl / hours:.1f}%")
     print(f"Reference line, 2025 average: {year[1]:,} of {year[0]:,} hours, {year_pct:.2f}%")
     draw_nov_daily(D, year_pct)
+    print("\nQ9 bands behind the solid line:")
+    print_shift_summary(B)
+    draw_gap_by_shift(H, B)
     draw_heatmap(C, n_corr, "slide")
     draw_heatmap(C, n_corr, "report")
     print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, q05_week_168, q08_cxl_by_overdue, "
-          "q10_nov_daily, correlation_heatmap and correlation_heatmap_report (each .png and .pdf)")
+          "q09_gap_by_shift, q10_nov_daily, correlation_heatmap and correlation_heatmap_report (each .png and .pdf)")
 
 
 if __name__ == "__main__":
