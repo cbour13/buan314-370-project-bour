@@ -1,0 +1,584 @@
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!55!black}
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\setlist{topsep=2pt,itemsep=2pt,parsep=0pt}
+\titlespacing*{\section}{0pt}{10pt plus 2pt}{3pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 2pt}{2pt}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% A blank still to be filled. Search the PDF for red text before submitting.
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Title page
+\begin{titlepage}
+\centering
+\vspace*{1.6in}
+{\LARGE\bfseries Whatever Happens in Vegas Stays in Vegas\ldots\par}
+\vspace{6pt}
+{\LARGE\bfseries But Rarely Stays on Schedule\par}
+\vspace{1.1in}
+{\large Christian Bour\par}
+\vspace{0.25in}
+BUAN 314-370, University of San Diego, Knauss School of Business\par
+\vspace{0.1in}
+December 21, 2026\par
+\vfill
+\begin{tabular}{@{}rl@{}}
+Repository: & \url{https://github.com/cbour13/buan314-370-project-bour} \\
+Interactive report: & \url{https://cbour13.github.io/buan314-370-project-bour/} \\
+\end{tabular}
+\vspace{0.6in}
+\end{titlepage}
+
+% ---------------------------------------------------------------- Executive summary
+\section*{Executive Summary}
+
+A dispatcher who staffs limo and taxi drivers at Harry Reid from the airline timetable will often have the wrong number of drivers. This report compares the timetable with estimated landings for every hour of 2025: 8,760 hours built from 183,793 domestic flights.
+
+Three findings matter most:
+
+\begin{itemize}
+\item \textbf{The timetable misses both ways.} Fewer passengers landed than scheduled in 3,940 of 8,760 hours (45.0\%) and more landed in 3,965 (45.3\%).
+\item \textbf{Midnight and 6 a.m.\ run over.} They bring 557 and 472 more passengers than scheduled on average over 365 days each.
+\item \textbf{Late Sunday and Monday evenings run short.} The worst slots typically fall 530 to 726 passengers short over 52 hours each.
+\end{itemize}
+
+A prediction made two hours ahead helps but is not exact. In a typical hour the passenger model misses by 244 passengers against 331 for the timetable (8,760 hours). The cancellation model is right in 7,676 of 8,760 hours (87.63\%) but is barely better than always guessing ``no'' (7,647, or 87.29\%).
+
+I suggest staffing midnight and 6 a.m.\ above the timetable. On late Sunday and Monday evenings a dispatcher should send fewer drivers and keep the rest on call. Moreover, two hours before every hour count the overdue flights and hold drivers back as the count climbs. Staff for half to two-thirds of it when a large surge is projected.
+
+% ---------------------------------------------------------------- 1
+\section{Business Problem}
+
+\subsection*{The Setting and the Decision-Maker}
+
+A dispatcher decides how many limo and taxi drivers to send to Harry Reid each hour before knowing how many passengers will land. If there are too many drivers the company pays for idle time. Too few is also bad because taxi riders wait and booked limo customers are not met.
+
+The airline timetable is the obvious guide but it only shows when flights are due not when they arrive. In a typical hour of 2025 it was off by 331 passengers (8,760 hours).
+
+\subsection*{The Three Problem Statements}
+
+\textbf{Descriptive.} A transportation dispatcher staffing limo and taxi drivers at Harry Reid each hour needs to know, for every hour of 2025, how many more or fewer estimated domestic passengers landed than the timetable implied, by time of day, weekday and month, so driver counts match real arrivals.
+
+\textbf{Predictive.} Two hours before each hour, the dispatcher wants two predictions for flights due at Harry Reid in that hour, using only the schedule, calendar and departures so far: how many more or fewer passengers will land than scheduled, and whether any flight will be cancelled or diverted (yes/no). Fit on 2025, the passenger model must miss by fewer passengers than the timetable does, and the yes/no model's calls are compared with always guessing no.
+
+\textbf{Prescriptive.} Using those predictions, how many drivers should the dispatcher send to or pull from Harry Reid two hours ahead of each hour to minimize idle driver-hours, keeping taxi riders' average wait at 5 minutes or less, meeting every booked limo on arrival, and using no more than 75 drivers at once? The value is the idle hours saved versus staffing by the timetable.
+
+\subsection*{Mission}
+
+This report answers the descriptive statement in full (Section~4) and makes a first pass at the predictive statement with two linear regression models (Section~5). The prescriptive statement remains a proposal and Section~8 says what further data it would need.
+
+% ---------------------------------------------------------------- 2
+\section{Data}
+
+\subsection*{Sources}
+
+The analysis combines three public sources (Table~1). The on-time files match the publisher's monthly counts exactly. Terms of use: the data pages state none. The Department of Transportation's library says its publications carry no copyright restrictions or charges and asks that they be cited.
+
+\begin{table}[h!]
+\caption*{\textbf{Table 1.} Data sources.}
+\small
+\begin{tabularx}{\textwidth}{@{}L{0.36\textwidth}YL{0.27\textwidth}@{}}
+\toprule
+Source & What it provides & Rows used \\
+\midrule
+Reporting Carrier On-Time Performance, December 2024 to December 2025. Bureau of Transportation Statistics (BTS), U.S.\ Department of Transportation & Scheduled and actual departure and arrival times, cancellations and diversions for each domestic flight & 7,592,200 flights in the files; 199,363 into Las Vegas; 183,793 kept \\
+\addlinespace
+T-100 Domestic Segment (U.S.\ Carriers), 2025. BTS & Passengers and departures performed by airline, route and month & 455,832 rows; 7,333 scheduled passenger rows into Las Vegas, summed to 3,136 airline-route-months \\
+\addlinespace
+2025 federal holidays. U.S.\ Office of Personnel Management & The 11 holiday dates & 11 dates \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Rows Defined}
+
+One row is one local clock hour at Harry Reid International Airport from midnight on 1 January to 11 p.m.\ on 31 December 2025. That makes 8,760 rows and 14 variables.
+
+\subsection*{Coverage}
+
+The data cover about 98.2\% of scheduled domestic passengers into Las Vegas in 2025 (24,311,582 of 24,762,353). They come from the twelve airlines flying there that each earn at least half of one percent of domestic scheduled passenger revenue. Section~7 contains more information on who is missing.
+
+\subsection*{Key Variables}
+
+Most of what a dispatcher needs is known two hours before the hour starts (Table~2). ``In part'' marks two measures that rest on monthly average loads which are not known two hours ahead. Those averages track the flight count so closely (0.996) that they add little information about the outcome.
+
+\begin{table}[h!]
+\caption*{\textbf{Table 2.} Key variables and when they are known. The full codebook is Appendix~A.}
+\small
+\begin{tabularx}{\textwidth}{@{}L{0.27\textwidth}YL{0.26\textwidth}@{}}
+\toprule
+Variable & Meaning & Known two hours ahead? \\
+\midrule
+Passenger gap & Estimated passengers landed in the hour minus estimated passengers scheduled to land & No, the numeric outcome \\
+Any cancellation or diversion & Whether any flight scheduled in the hour was cancelled or diverted & No, the yes-or-no outcome \\
+Scheduled flights & Flights scheduled to land in the hour & Yes \\
+Scheduled passengers & Estimated passengers on those flights & Yes, in part \\
+Flights departed & Scheduled flights that had left their origin & Yes \\
+Flights overdue & Scheduled flights that should have left but had not & Yes \\
+Projected passenger shift & Passengers on departed flights projected to move into the hour, minus those projected to move out & Yes, in part \\
+Hour, day of week, month, federal holiday & Calendar & Yes \\
+Landed flights and passengers & What actually landed & No it was used only to build the passenger gap \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------- 3
+\section{Preparing the Data}
+
+\subsection*{Flights to Hours}
+
+The 183,793 flights scheduled for, or landing in, a 2025 hour were counted into 8,760 clock hours. No flight was dropped for a missing or unusual value. Appendix~B shows the row counts at each step.
+
+\subsection*{Important Decisions}
+
+A flight counts as landed when it reaches the gate because that is when passengers start toward drivers. However, the 1,398 cancelled flights were kept so they show up as passengers who did not arrive. The 1,508 hours with nothing scheduled were also kept because late flights land in them.
+
+All seven decisions, with their reasons and effects, are in Appendix~B.
+
+\subsection*{Checks}
+
+The finished table has 8,760 unique hours, no missing values and no variable outside its expected range. The original files had no duplicate flights and no delay that disagreed with its own recorded times.
+
+% ---------------------------------------------------------------- 4
+\section{Exploratory Analysis}
+
+The timetable is often off by hundreds of passengers in patterns a dispatcher can plan for. An hour runs ``over'' when more passengers land than scheduled leaving a dispatcher who staffs to the timetable short of drivers. It runs ``short'' when fewer land spawning idle drivers. 
+
+\subsection{Timetable Error}
+
+The timetable misses in both directions about equally often by a good amount. Fewer passengers landed than scheduled in 3,940 of 8,760 hours (45.0\%) and more landed in 3,965 (45.3\%). One hour in ten was short by 764 or more and one in ten was over by 681 or more.
+
+When flights are scheduled, a shortfall is more likely with 3,940 of 7,252 hours (54.3\%) running short and 3,288 (45.3\%) running over. A dispatcher should plan around this version for those hours since the timetable shows which they are and should not pad the driver count by habit. The other 1,508 hours had nothing scheduled yet passengers landed in 677 of them (44.9\%). Do not assume an empty hour stays empty.
+
+\subsection{Time of Day?}
+
+The hour after midnight and the 6 a.m.\ hour bring far more passengers than the timetable shows with 557 and 472 more, on average over 365 days each (Figure~1). A dispatcher staffing to the timetable will be short of drivers in both.
+
+The 9 a.m., 11 a.m., 2 p.m.\ and 11 p.m.\ hours each run about 320 short, on average over 365 days so drivers sent to match the timetable will wait. For shifts, run the last one past midnight because an 11 p.m.\ hour that averages short is followed by one that averages over. Have the first shift at full strength by 6 a.m.\ as well.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.74\textwidth]{q03_gap_by_hour_of_day.pdf}
+\caption*{\textbf{Figure 1.} Passenger gap by hour of day, 2025. Each hour rests on 365 days.}
+\end{figure}
+
+\subsection{Which slots of the week?}
+
+Late Sunday and Monday evenings tend to fall furthest short not Friday. Monday at 11 p.m.\ is typically 726 passengers short, Sunday at 9 p.m.\ 665 short and Sunday at 11 p.m.\ 530 short, over 52 hours each (Figure~2). No Friday evening hour is typically that bad. Staffing these slots to the timetable leaves drivers idle.
+
+A bad night in Vegas is several times worse. Friday at 9 p.m.\ is typically 148 short but one Friday in ten is 1,191 short or worse. Each bad-night value rests on about five hours so I use it as a rough guide.
+
+Furthermore, Friday tends to have the most cancellations but not the biggest losses. It had a cancellation or diversion in 217 of 1,248 hours (17.4\%). Despite this it averaged only 13 short per hour compared to 78 on Thursday and 68 on Sunday (1,248 hours each). This suggests not cutting a whole Friday's drivers on news of cancellations.
+
+Does month matter? November was worst at 47 short per hour (720 hours), then July at 36 and January at 31 (744 hours each). Set the schedule by hour first and month last.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.80\textwidth]{q05_week_168.pdf}
+\caption*{\textbf{Figure 2.} The 168-hour week: passenger gap on a typical night and a bad night, 2025. Each slot rests on 52 or 53 hours.}
+\end{figure}
+
+\subsection{Do Bad Days Cluster?}
+
+Bad days do indeed cluster and a big shortfall is often followed by a rebound the next day (5 of the 10 days with the largest shortfall were followed by a surplus). The worst day was 13 February with 17,856 passengers short over its 24 hours. The next day had the year's largest surplus with 7,408 over. After a day like that, keep extra drivers available the next day.
+
+A major storm reached Las Vegas on 13 February. Harry Reid measured \href{https://www.reviewjournal.com/?p=3302290}{more than half an inch of rain} its first measurable rain in 214 days and that day's forecast \href{https://www.reviewjournal.com/?p=3304122}{warned of possible flight delays}. The flight data do not record why flights ran late so we cannot state it as a finding in the data. 
+
+\subsection{Cancellations or Delays?}
+
+Flights landing in a different hour hold more weight than cancellations. The 1,113 hours with a cancellation or diversion were typically 267 passengers short. But among the 7,647 hours without one 1 in 10 was still 682 or more short and 1 in 10 was 684 or more over. An hour with no cancellations is not safe to staff from the timetable.
+
+The busiest tenth of hours with flights was typically 583 short and 192 of its 720 hours (26.7\%) had a cancellation or diversion. The second-quietest tenth was typically 395 over (721 hours) and the very quietest 85 over (730 hours). Part of this is arithmetic, because a busy hour has more flights that can run late but it is still less safe to staff a busy hour to its full count.
+
+\subsection{Two hours to go: what do we see?}
+
+Two hours ahead, the count of overdue flights is the clearest warning of a cancellation or diversion. A flight is overdue when it should have left its origin by then and has not. The share of hours affected climbs from 198 of 4,937 (4.0\%) with none overdue to 336 of 1,823 (18.4\%) with one, 103 of 248 (41.5\%) with four, and 47 of 65 (72.3\%) with eight or more (Figure~3).
+
+The climb does dip once though, at seven overdue flights (18 of 39 hours, 46.2\%). Some overdue flights had been cancelled and never took off which is part of why the two move together. With several flights overdue, hold some drivers back from that hour.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.70\textwidth]{q08_cxl_by_overdue.pdf}
+\caption*{\textbf{Figure 3.} Share of hours with a cancellation or diversion, by number of flights overdue two hours ahead, 2025 (8,760 hours).}
+\end{figure}
+
+The projected passenger shift points the right way but runs high. It counts passengers on departed flights expected to move into the hour minus those expected to move out. In all ten bands, the typical gap came in below the projection, by 15 to 262 passengers (Figure~4).
+
+Projected losses arrive in full: 462 projected out became 518 short (754 hours). Projected gains arrive smaller: 144 became 129 over (750 hours), 454 became 230 (754 hours) and 753 became 491 (754 hours). Take a projected loss at face value, and staff a large projected surge at half to two-thirds.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.66\textwidth]{q09_gap_by_shift.pdf}
+\caption*{\textbf{Figure 4.} Projected passenger shift against the actual passenger gap, in ten bands of hours, 2025.}
+\end{figure}
+
+\subsection{An Unusual Month}
+
+November's cancellations were concentrated in ten days of ordered flight cuts. The Federal Aviation Administration (FAA) \href{https://www.faa.gov/newsroom/FAA-Emergency-Order-11-6-25.pdf}{ordered fewer daytime flights} at Las Vegas and other large airports from 7 November and \href{https://www.faa.gov/newsroom/Cancellation-of-Emergency-Order.pdf}{lifted the order} on the morning of 17 November. On 7 to 16 November 116 of 240 hours (48.3\%) had a cancellation or diversion compared to 39 of 480 (8.1\%) on the other 20 days (Figure~5).
+
+The order covered 6 a.m.\ to 10 p.m. In that window 104 of 160 cut-day hours (65.0\%) were affected, against 12 of 80 (15.0\%) overnight. The rest of November was better than the full year's 1,113 of 8,760 hours (12.7\%), so do not use November 2025 to staff a normal November.
+
+Federal holidays looked close to ordinary with 38 of 264 hours (14.4\%) having a cancellation or diversion compared to 1,075 of 8,496 (12.7\%) on other days. Days next to a holiday look worse with 101 of 504 hours (20.0\%) compared to 974 of 7,992 (12.2\%) but without the two inside the flight cuts the share is 72 of 456 (15.8\%). That is not firm evidence of a holiday effect so a holiday alone is not a reason to change the driver count.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.74\textwidth]{q10_nov_daily.pdf}
+\caption*{\textbf{Figure 5.} Hours with a cancellation or diversion by date, November 2025. The flight cuts ran from 7 to 16 November.}
+\end{figure}
+
+\subsection{Correlation Matrix}
+
+No single measure is strong enough to staff from on its own (Figure~6). On a scale where 1 or $-1$ is a perfect match and 0 is none the passenger gap goes most closely with projected passenger shift (0.44) and scheduled passengers ($-0.37$). A cancellation or diversion goes most closely with flights overdue (0.35) and scheduled flights (0.24). Federal holidays relate to neither (0.01).
+
+Scheduled flights correlate above 0.9 with scheduled passengers and with flights departed so watching one is enough. These are straight-line relationships across 8,760 hours, and they cannot show what causes what.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.72\textwidth]{correlation_heatmap_report.pdf}
+\caption*{\textbf{Figure 6.} Correlation between the main measures, 2025 (8,760 hours).}
+\end{figure}
+
+% ---------------------------------------------------------------- 5
+\section{Predictive Models}
+
+Two hours ahead, the passenger model is a useful improvement on the timetable and the cancellation model is not. Both are ordinary linear regressions fitted to all 8,760 hours.
+
+\subsection{Predictors}
+
+Each predictor adds something the others do not, in my humble opinion. Projected passenger shift has the strongest relationship with the passenger gap (0.44) and scheduled flights is nearly unrelated to it ($-0.11$) so the two carry different information. Flights overdue has the strongest relationship with a cancellation or diversion (0.35). Hour of day is included because a dispatcher schedules by the hour.
+
+Scheduled flights was used rather than scheduled passengers because the two are nearly identical (0.996) and the flight count does not rest on monthly passenger totals. Federal holiday was left out because it relates to neither outcome (0.01). The expected directions were written down before fitting.
+
+\subsection{Model 1 Regression}
+
+Model 1 predicts the passenger gap and it comes closer than the timetable in a typical hour (Table~3). I suggest using it for direction and rough size not as a headcount.
+
+\begin{quote}
+Passenger gap $=$ 611.39 $+$ 0.7047 $\times$ projected passenger shift $-$ 23.5229 $\times$ scheduled flights $-$ 86.4100 $\times$ flights overdue $+$ the amount for the hour of day
+\end{quote}
+
+Noon is the comparison hour. The amounts for other hours are in Appendix~D.
+
+\begin{table}[h!]
+\caption*{\textbf{Table 3.} How closely Model 1 and the timetable match what happened.}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Measure & Model 1 & The timetable (a gap of zero every hour) \\
+\midrule
+Typical miss (median) & 244 passengers & 331 passengers \\
+Root mean squared error & 456 passengers & 603 passengers \\
+R-squared & 0.43 & --- \\
+Hours used & 8,760 & 8,760 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{enumerate}[series=interp,leftmargin=*]
+\item With all else held constant, each additional 100 passengers projected to shift into an hour is associated with a passenger gap about 70 higher.
+\item With all else held constant, each additional scheduled flight is associated with a passenger gap about 24 lower.
+\item With all else held constant, each additional overdue flight is associated with a passenger gap about 86 lower, which is less than an average planeload of 133 passengers.
+\item With all else held constant, the passenger gap at midnight is about 236 lower than at noon, at 6 a.m.\ about 145 higher, and at 11 p.m.\ about 325 lower. This differs from the plain hourly averages, where midnight is 608 above noon. Of that 844 swing, scheduled flights account for 548, projected shift for 240 and overdue flights for 56.
+\item Model 1 accounts for about 43\% of the variation in the passenger gap across the 8,760 hours. In a typical hour it misses by 244 passengers compared to 331 for the timetable (root mean squared error 456 against 603). These are measured on the same hours the model was fitted to.
+\end{enumerate}
+
+The model runs low on the largest surges. In the 47 hours it predicted above 1,000 passengers, the actual gap was 498 higher on average (Figures~7 and~8) so I suggest sending more drivers than it implies. The discount in Section~4.6 applies to the raw projected shift and not to this model's number.
+
+\begin{figure}[h!]
+\centering
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{model1_predicted_vs_actual.pdf}
+\caption*{\textbf{Figure 7.} Model 1: predicted passenger gap against actual passenger gap (8,760 hours).}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\centering
+\includegraphics[width=\textwidth]{model1_errors_vs_predicted.pdf}
+\caption*{\textbf{Figure 8.} Model 1: prediction errors against predicted values (8,760 hours).}
+\end{minipage}
+\end{figure}
+
+\subsection{Model 2 Classification}
+
+Model 2 tries to call whether an hour will have a cancellation or diversion and it is barely better than always guessing ``no.'' It is a linear probability model so the outcome is coded 1 for yes and 0 for no.  The prediction is read as a probability.
+
+\begin{quote}
+Probability of a cancellation or diversion $=$ 0.068869 $+$ 0.073796 $\times$ flights overdue $+$ 0.000668 $\times$ scheduled flights $+$ the amount for the hour of day
+\end{quote}
+
+Noon is again the comparison hour, with the other amounts in Appendix~D.
+
+\begin{table}[h!]
+\caption*{\textbf{Table 4.} What Model 2 called and what happened, in hours.}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & Actual yes & Actual no & Total \\
+\midrule
+Called yes (0.5 or more) & 83 & 54 & 137 \\
+Called no & 1,030 & 7,593 & 8,623 \\
+Total & 1,113 & 7,647 & 8,760 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The model said ``yes'' in only 137 hours and missed 1,030 of the 1,113 (92.5\%) that had a cancellation or diversion (Table~4) so a ``no'' is not an all-clear. Its probability still averaged higher in those 1,113 hours (0.249) than in the other 7,647 (0.109, Figure~9). Read it as a sign of rising risk and not as a yes-or-no call.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.56\textwidth]{model2_predicted_probability.pdf}
+\caption*{\textbf{Figure 9.} Model 2: predicted probability in hours with and without a cancellation or diversion (8,760 hours).}
+\end{figure}
+
+\begin{enumerate}[resume*=interp]
+\item With all else held constant, each additional overdue flight is associated with a rise of about 7.4 percentage points in the chance that the hour has a cancellation or diversion. Overdue flights include 690 flights that were cancelled and never took off. Without them the correlation with the outcome falls from 0.35 to 0.23. I cannot say how much of the 7.4 percentage points they account for.
+\item With all else held constant, each additional scheduled flight is associated with a rise of about 0.07 of a percentage point in the chance of a cancellation or diversion, which cannot be told apart from zero. With all else held constant, a 9 a.m.\ hour is about 6 percentage points higher than a noon hour and a 5 p.m.\ hour about 8 lower, while 8 p.m.\ to 11 p.m.\ are within 5 percentage points of noon.
+\item Model 2 accounts for about 14\% of the variation. Calling 0.5 or more a yes, it classifies 7,676 of 8,760 hours correctly (87.63\%), against 7,647 (87.29\%) by always guessing ``no,'' and 735 of 8,760 predictions (8.39\%) fall below 0 or above 1. These are measured on the same hours the model was fitted to.
+\end{enumerate}
+
+\subsection{Predictions}
+
+The three cases show when to follow the timetable and when to leave it (Table~5).
+
+\begin{table}[h!]
+\caption*{\textbf{Table 5.} What the two models predict for three example hours.}
+\small
+\begin{tabularx}{\textwidth}{@{}L{0.27\textwidth}YL{0.16\textwidth}L{0.17\textwidth}@{}}
+\toprule
+Case & Inputs & Predicted passenger gap & Chance of a cancellation or diversion \\
+\midrule
+A calm lunchtime & Noon, 28 scheduled flights, 0 overdue, projected shift 0 & 47 short & 0.09 \\
+A bad evening & 9 p.m., 34 scheduled, 4 overdue, projected shift $+650$ & 32 over & 0.37 \\
+Just after midnight following a night of delays & Midnight, 8 scheduled, 0 overdue, projected shift $+750$ & 716 over & 0.06 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{A chill lunchtime} A gap of 47 is well inside the model's typical miss of 244 passengers.
+
+\textbf{A not so good evening} The projection shows 650 extra passengers but with four flights overdue the model expects only 32 over. Staff near the timetable and keep some drivers on call. This is rare: only 9 of the year's 365 hours at 9 p.m.\ come close to it.
+
+\textbf{Just after midnight} Only 8 flights are scheduled but the model expects 716 more passengers than the timetable shows which is more than five average planeloads.
+
+\subsection{Expectations vs Results}
+
+
+Both models were fitted and judged on the same 8,760 hours, so I expect them to predict new hours less well. The signs I expected for projected shift, scheduled flights, and overdue flights in Model 1 and for overdue flights in Model 2, came out as expected. Projected shift came out at 70 per 100, the top edge of my 50 to 70 range. The sign for scheduled flights in Model 2 is positive as I expected but cannot be told apart from zero. My expectations for hour of day were about plain hourly averages; with the other predictors equal the pattern is different, as sentences 4 and 7 describe.
+
+
+% ---------------------------------------------------------------- 6
+\section{Findings and Recommendations}
+
+\subsection{Answer to the Descriptive Statement}
+
+In a typical hour of 2025 the timetable was off by 331 passengers (8,760 hours) and it was about as likely to be over as short. Time of day makes the most difference. Midnight and 6 a.m.\ ran 557 and 472 over on average while 9 a.m., 11 a.m., 2 p.m.\ and 11 p.m.\ each ran about 320 short (365 days each).
+
+The worst slots of the week are Sunday at 9 p.m.\ and 11 p.m.\ and Monday at 11 p.m.\ which typically run 530 to 726 short (52 hours each). A bad night can be several times worse than a typical one. For example, Friday at 9 p.m.\ goes from 148 short to 1,191.
+
+Month makes the least difference, with the three worst averaging 31 to 47 short per hour. Outside the flight cuts November had cancellations or diversions in 39 of 480 hours (8.1\%), below the full year's 12.7\% (1,113 of 8,760). Its passenger shortfall without those ten days was not calculated.
+
+\subsection{The Model Helped!}
+
+A prediction made two hours ahead cuts the typical miss from 331 passengers to 244, over the same 8,760 hours. Take a projected shortfall at face value but discount a projected surge, because the typical gap fell below the projection in all ten bands.
+
+The overdue count shows how risky the hour is and the cancellation model adds little to it. The model said ``yes'' in only 137 of 8,760 hours and was barely better than always guessing ``no.''
+
+\subsection{ok, What Now?}
+
+\textbf{1. Staff midnight and 6 a.m.\ above the timetable.} This is a fixed change to two shifts. It rests on 557 and 472 more passengers than scheduled on average over 365 days each (Figure~1). Trust the direction strongly. How many drivers to add depends on how many passengers want a ride, which these data do not show.
+
+\textbf{2. Send fewer drivers on late Sunday and Monday evenings, and keep the rest on call.} Sunday at 9 p.m.\ and 11 p.m.\ and Monday at 11 p.m.\ typically ran 530 to 726 passengers short (Figure~2) but the hour after midnight runs over, so keep drivers reachable. Trust this moderately because each slot rests on 52 hours from one year. My understanding, not a finding in the data, is that drivers are also stretched thin working the Strip in the evening.
+
+\textbf{3. Count the overdue flights two hours before every hour.} A cancellation or diversion came in 198 of 4,937 hours (4.0\%) with none overdue, and in 47 of 65 (72.3\%) with eight or more (Figure~3). As the count climbs, send fewer drivers now and time other rides to end soon enough to pick up late passengers. That timing is judgment not a finding from the data and should not be confused as such. Trust the signal strongly but remember that some overdue flights had already been cancelled.
+
+\textbf{4. Discount a large projected surge.} Staff for half to two-thirds of it. The two largest bands were projected at 454 and 753 over and typically came in at 230 and 491 (754 hours each, Figure~4). The pattern held in all ten bands, but some hours will bring more, so keep a few drivers within reach.
+
+% ---------------------------------------------------------------- 7
+\section{Limitations}
+
+This report shows when the timetable is wrong, not how many passengers will want a ride.
+
+\subsection*{Coverage}
+
+The data leave out five smaller airlines (Horizon, Sun Country, Breeze, Avelo and Advanced Air), all international arrivals and all non-scheduled flights. They cover one year, which included the November flight cuts, and one year cannot separate a season from an event. Nothing here measures events, conventions, prices or the wider economy.
+
+\subsection*{Measurement}
+
+Passenger counts are estimates. Each flight gets its route's average load for the month so a full plane and a half-empty one count the same and peaks are likely understated. Arrivals are not ride demand and neither the share who take a taxi, limo or ride-share app nor the time from gate to curb is measured. Hour boundaries are sharp, so a flight due at 8:58 that parks at 9:01 counts as a miss for one hour and a gain for the next.
+
+\subsection*{What Description Cannot Establish}
+
+The findings are associations, not causes. The correct interpretation is that busy hours do not cause cancellations, they simply have more flights that can be cancelled. Weather is a possible reason for the July and January shortfalls but the data do not record causes at this level. The rebound after 13 February is visible but its path over the following hours was not traced.
+
+\subsection*{The Models}
+
+Both models were judged on the same 8,760 hours they were fitted to, so they will predict new hours less well. Hour of day and scheduled flights overlap heavily (0.90), so their separate slopes are hard to tell apart, and neighboring hours are not independent, so significance tests are not relied on. Model 1 comes in too low on the largest surges, while Model 2 gives 735 of 8,760 predictions (8.39\%) below 0 or above 1 and its link with overdue flights is inflated by flights that were cancelled and never took off.
+
+\subsection*{Small Groups}
+
+Each slot of the 168-hour week has 52 or 53 hours so each bad-night value rests on about five. Groups with six or more overdue flights hold 65 hours or fewer each. Use these numbers for direction and not for exact driver counts.
+
+% ---------------------------------------------------------------- 8
+\section{Next steps}
+
+\subsection*{Improving the Predictions (BUAN 381)}
+
+The first step is to test both models on hours they have never seen. The Bureau of Transportation Statistics has already published months from 2026, so this can start now. Until then, treat the results in Section~5 as a best case.
+
+Logistic regression would keep probabilities between 0 and 1 and cutoffs other than 0.5 could be compared. Models that capture combinations, such as a Sunday at 9 p.m.\ with several flights overdue, could be tried. The previous year's passenger loads would make the passenger estimate known in advance.
+
+Grouping days by their 24-hour pattern could also give a dispatcher a few staffing templates. That describes past days; it does not predict new ones.
+
+\subsection*{The Prescriptive Problem (BUAN 371)}
+
+The question still open is how many drivers to send to or pull from Harry Reid two hours ahead of each hour. The goal is the fewest idle driver-hours, with taxi riders waiting 5 minutes or less on average, every booked limo met on arrival, and no more than 75 drivers in use at once. The wait limit and the driver cap are assumptions, not findings.
+
+Most of what is missing sits in company records (Table~6). The share of arriving passengers who take a taxi or limo matters most, because it turns a passenger count into a driver count.
+
+\begin{table}[h!]
+\caption*{\textbf{Table 6.} What the staffing decision needs.}
+\small
+\begin{tabular}{@{}L{0.40\textwidth}L{0.34\textwidth}L{0.18\textwidth}@{}}
+\toprule
+Needed & Source & Public? \\
+\midrule
+Arrivals per hour & The models in Section 5 & In hand \\
+Share of arriving passengers who take a taxi or limo & Company booking and dispatch records & No \\
+Trip time to the Strip and back & Company dispatch logs & No \\
+Drivers on duty each hour & Company records & No \\
+Taxi demand context & Nevada Taxicab Authority monthly statistics & Yes, monthly totals only \\
+The 5-minute wait limit and the 75-driver cap & Stated assumptions & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------- References
+\clearpage
+\section*{References}
+
+\begin{itemize}
+\item Bureau of Transportation Statistics. \emph{Reporting Carrier On-Time Performance (1987--present)}, December 2024 to December 2025. Downloaded 19 December 2026.
+\item Bureau of Transportation Statistics. \emph{T-100 Domestic Segment (U.S.\ Carriers)}, 2025. Downloaded 21 December 2026.
+\item U.S.\ Office of Personnel Management. \emph{Federal Holidays}, 2025. Accessed 21 December 2026.
+\item U.S.\ Department of Transportation. National Transportation Library. \href{https://transportation.libanswers.com/faq/156950}{What is the copyright on Department of Transportation (DOT) publications?} Accessed 22 December 2026.
+\item Federal Aviation Administration. \href{https://www.faa.gov/newsroom/FAA-Emergency-Order-11-6-25.pdf}{Emergency Order Establishing Operating Limitations on the Use of Navigable Airspace}, effective 7 November 2025.
+\item Federal Aviation Administration. \href{https://public-inspection.federalregister.gov/2025-19986.pdf}{Cancellation and Replacement of Emergency Order Establishing Operating Limitations on the Use of Navigable Airspace}, effective 13 November 2025.
+\item Federal Aviation Administration. \href{https://www.faa.gov/newsroom/Cancellation-of-Emergency-Order.pdf}{Cancellation of Emergency Order Establishing Operating Limitations on the Use of Navigable Airspace}, effective 17 November 2025.
+\item Las Vegas Review-Journal. \href{https://www.reviewjournal.com/?p=3304122}{Las Vegas airport delays possible with rain and clouds}, 13 February 2025.
+\item Las Vegas Review-Journal. \href{https://www.reviewjournal.com/?p=3302290}{Here's how much rain Las Vegas got in 24 hours from February storm}, 14 February 2025.
+\end{itemize}
+
+% ---------------------------------------------------------------- Appendices
+\clearpage
+\section*{Appendices}
+
+\subsection*{Appendix A. Codebook}
+
+The full codebook, with each variable's source columns, dictionary definitions and transformation, is in the repository at \path{documentation/codebook.md}.
+
+\input{appendix_codebook.tex}
+
+\subsection*{Appendix B. Wrangling log}
+
+\begin{table}[h!]
+\caption*{\textbf{Table B1.} From flights to hours.}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Step & Rows before & Rows after \\
+\midrule
+All domestic flights in the 13 monthly files & --- & 7,592,200 flights \\
+Keep flights into Las Vegas & 7,592,200 & 199,363 \\
+Keep flights scheduled for, or landing in, a 2025 hour & 199,363 & 183,793 \\
+Count flights and passengers into each clock hour & 183,793 flights & 8,760 hours \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\caption*{\textbf{Table B2.} Decisions made in preparing the data.}
+\small
+\begin{tabularx}{\textwidth}{@{}L{0.17\textwidth}L{0.27\textwidth}YL{0.20\textwidth}@{}}
+\toprule
+Decision & Choice & Reason & Effect \\
+\midrule
+When a flight counts as landed & Gate arrival: scheduled arrival plus the recorded arrival delay & The gate is when passengers start toward drivers & 182,372 landings in 2025 hours \\
+Flights that land after midnight & Scheduled on the next day when the scheduled arrival clock time is earlier than the departure clock time & The files date each flight by its departure & 3,449 flights move to the next day \\
+Cancelled flights & Kept. They count as scheduled and never land & A cancellation should appear as passengers who did not arrive & 1,398 flights kept \\
+Diverted flights & Those that reached Las Vegas count as landing late; the rest do not land & They still deliver passengers & 210 counted as landings \\
+Passengers per flight & Airline-route passengers divided by departures performed, by month & The on-time data count flights, not people & All 183,793 flights received an estimate \\
+Moment of prediction & Two hours before each hour starts & Predictors known the evening before had almost no relationship with either outcome & Predictors built from departures so far \\
+Hours with nothing scheduled & Kept & A dispatcher plans every hour, and late flights land in empty hours & 1,508 of 8,760 hours \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\input{appendix_wrangling.tex}
+
+\subsection*{Appendix C. AI-use statement}
+
+I used the following AI tools from Anthropic on this project: the Claude chat assistant, and Claude Code in VS Code.
+
+Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including a fresh-copy test of the repository, for which I turned on its ultracode setting. The chat assistant explained the assignment, helped with clarity and read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of this report (data, preparation and appendices) from my repository's results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.
+
+I chose the topic, the decision-maker and the three problem statements. I made every scope and cleaning decision, including moving the prediction to two hours ahead and counting passengers instead of flights. I wrote my expectations before seeing the results, then wrote the findings, the model interpretation, the recommendations and the limitations. I picked which recommendations to make and which predictors to use.
+
+How I checked it. I did not accept output on trust. Each script printed checks that passed or failed, the hourly table was validated against 12 tests, and the repository reproduced all 79 outputs byte for byte on a fresh copy. I caught errors myself, such as a broken line in one figure, and the AI tools caught errors in each other's work. Every prompt is recorded in the prompt log.
+
+\subsection*{Appendix D. Model details}
+
+Noon is the comparison hour in both models. For Model 1, selected hour amounts are midnight $-236.12$, 6 a.m.\ $+144.98$, 9 p.m.\ $+108.17$ and 11 p.m.\ $-324.75$. For Model 2, they are 9 a.m.\ $+0.061$, 5 p.m.\ $-0.078$ and 9 p.m.\ $-0.021$.
+
+\begin{table}[h!]
+\caption*{\textbf{Table D1.} How well Model 2 performs.}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Measure & Value \\
+\midrule
+Classified correctly & 7,676 of 8,760 (87.63\%) \\
+Correct by always guessing ``no'' & 7,647 of 8,760 (87.29\%) \\
+R-squared & 0.14 \\
+Average predicted probability & 0.249 in actual yes hours, 0.109 in actual no hours \\
+Predictions below 0 & 728 of 8,760 (8.31\%) \\
+Predictions above 1 & 7 of 8,760 (0.08\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\caption*{\textbf{Table D2.} The amount for each hour of day in both models, compared with noon.}
+\input{appendix_hours.tex}
+\end{table}
+
+\end{document}

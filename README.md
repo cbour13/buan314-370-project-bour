@@ -21,7 +21,7 @@ Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
 | Deliverable | Where |
 |---|---|
 | Static report (PDF) | **[PLACEHOLDER: not built yet]** It will be in [report/static/](report/static/) |
-| Static report source (Overleaf) | **[PLACEHOLDER: not built yet]** |
+| Static report source (Overleaf) | [report/static/report.tex](report/static/report.tex), with its three appendix files and nine figures in the same folder |
 | Interactive report | **[PLACEHOLDER: not built yet]** It will be [docs/index.html](docs/index.html), which now only says "coming soon" |
 | Presentation slides | **[PLACEHOLDER: not built yet]** They will be in [presentation/](presentation/) |
 | Presentation recording | **[PLACEHOLDER: not recorded yet]** |
@@ -95,7 +95,7 @@ It should say there is nothing to commit. That means every table, every figure a
 
 ## If step 3 stops with a checksum message
 
-The download happens in step 3, when the master script runs `scripts/01_download.py`, shown as "[2 of 8]". That script's own message still calls this section "If step 1 stops with a checksum message". The script compares most files with the checksum recorded when I downloaded them, and stops if one differs. Three files change with every download, so they are not compared this way: [documentation/data_provenance.md](documentation/data_provenance.md) names them and says why. If it stops, there are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
+The download happens in step 3, when the master script runs `scripts/01_download.py`, shown as "[2 of 8]". The script compares most files with the checksum recorded when I downloaded them, and stops if one differs. Three files change with every download, so they are not compared this way: [documentation/data_provenance.md](documentation/data_provenance.md) names them and says why. If it stops, there are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
 
 | The file named in the message | Second try | What it means |
 |---|---|---|
@@ -147,7 +147,7 @@ data/processed/      the hourly table the analysis uses
 output/tables/       summary tables and model results
 output/figures/      figures, as PNG and PDF
 documentation/       see below
-report/static/       the static report (placeholder)
+report/static/       the static report: its LaTeX source (the PDF is still to come)
 docs/                the interactive report (placeholder)
 presentation/        slides and the link to the recording (placeholder)
 .githooks/           an optional check that keeps files over 50 MB out of commits;
@@ -178,7 +178,7 @@ presentation/        slides and the link to the recording (placeholder)
 
 I used the following  AI tools from Anthropic on this project: the Claude chat assistant, and Claude Code in VS Code.
 
-Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including a fresh-copy test of the repository, for which I turned on its ultracode setting. The chat assistant explained the assignment, helped with clarity and read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of the static report (data, preparation and appendices) from my repository's results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.
+Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including fresh-copy tests of the repository. I turned on its ultracode setting for some of the checks. The chat assistant explained the assignment, helped with clarity and read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of the static report (data, preparation and appendices) from my repository's results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.
 
 I chose the topic, the decision-maker and the three problem statements. I made every scope and cleaning decision, including moving the prediction to two hours ahead and counting passengers instead of flights. I wrote my expectations before seeing the results, then wrote the findings, the model interpretation, the recommendations and the limitations. I picked which recommendations to make and which predictors to use.
 

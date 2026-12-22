@@ -1,0 +1,28 @@
+{\footnotesize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.08\textwidth}@{}}
+\caption*{\textbf{Table A1.} Codebook for the hourly table: 8,760 rows and 14 variables.}\\
+\toprule
+Name & Label & Type & Units & Allowed values or range & Share missing \\
+\midrule
+\endfirsthead
+\toprule
+Name & Label & Type & Units & Allowed values or range & Share missing \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\path{hour_start} & Start of the local clock hour at Harry Reid (Las Vegas time) & date-time & local clock time at LAS, written yyyy-mm-dd hh:mm & 2025-01-01 00:00 to 2025-12-31 23:00 & 0\% (0 of 8,760) \\
+\path{hour_of_day} & Hour of the day the row covers, 0 = midnight to 23 = 11 p.m. & integer, categorical & hour of the day & 0 to 23 & 0\% (0 of 8,760) \\
+\path{day_of_week} & Day of week & integer, categorical & day code & 1 to 7 (1 = Monday, 2 = Tuesday, 3 = Wednesday, 4 = Thursday, 5 = Friday, 6 = Saturday, 7 = Sunday) & 0\% (0 of 8,760) \\
+\path{month} & Month & integer, categorical & month code & 1 to 12 & 0\% (0 of 8,760) \\
+\path{holiday} & Whether the date is a 2025 federal holiday listed by OPM (1 = yes) & integer 0/1, categorical & none (flag) & 0, 1 & 0\% (0 of 8,760) \\
+\path{scheduled_flights} & Flights scheduled to land in the hour & integer, numeric & flights & 0 to 54 & 0\% (0 of 8,760) \\
+\path{est_sched_pax} & Estimated passengers on flights scheduled to land in the hour & decimal, numeric & estimated passengers & 0 to 7,320.77 & 0\% (0 of 8,760) \\
+\path{landed_flights} & Flights that landed in the hour & integer, numeric & flights & 0 to 54 & 0\% (0 of 8,760) \\
+\path{est_landed_pax} & Estimated passengers on flights that landed in the hour & decimal, numeric & estimated passengers & 0 to 7,642.17 & 0\% (0 of 8,760) \\
+\path{pax_gap} & Estimated passengers landed minus scheduled in the hour & decimal, numeric & estimated passengers & $-$5,211.35 to 4,289.34 & 0\% (0 of 8,760) \\
+\path{any_cxl_div} & Any flight scheduled in the hour cancelled or diverted & integer 0/1, categorical & none (flag) & 0, 1 (1 = yes) & 0\% (0 of 8,760) \\
+\path{departed_by_decision} & Flights scheduled in the hour that had departed by the decision time & integer, numeric & flights & 0 to 30 & 0\% (0 of 8,760) \\
+\path{overdue_at_decision} & Flights scheduled in the hour that were overdue at the decision time & integer, numeric & flights & 0 to 19 & 0\% (0 of 8,760) \\
+\path{projected_shift} & Estimated passengers projected to shift into the hour minus out of it, from flights departed by the decision time & decimal, numeric & estimated passengers & $-$1,279.62 to 3,397.93 & 0\% (0 of 8,760) \\
+\end{longtable}}

@@ -1,0 +1,94 @@
+{\scriptsize
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.40\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\caption*{\textbf{Table B3.} The full wrangling log, one row per step, in the order the steps run.}\\
+\toprule
+Step & Action & Rows before & Rows after & Reason \\
+\midrule
+\endfirsthead
+\toprule
+Step & Action & Rows before & Rows after & Reason \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+1 & Saved the prompt 14 audit code as a numbered script. Rerunning it rewrites \path{documentation/data_audit.md} with the same contents as the committed file. It changes no data. & 7,592,200 on-time; 455,832 T-100 (read only) & 7,592,200; 455,832 & Plan step 1 (a): the audit can be rerun from the project \\
+\addlinespace[2pt]
+12 (P12) & Read every on-time value as text, exactly as written; times are turned into minutes only in steps 21 and 23. 0 values changed & 7,592,200 & 7,592,200 & P12: pandas's defaults drop leading zeros (353,114 values in the audit) \\
+\addlinespace[2pt]
+18 (P18) & Read only the 19 on-time columns the build uses, of 110; \path{Unnamed: 109} is never loaded & 7,592,200 & 7,592,200 & P18: the 110th column is empty and UNDOCUMENTED \\
+\addlinespace[2pt]
+R1 & Kept rows with Dest = LAS & 7,592,200 & 199,363 & Project rows: arrivals at LAS \\
+\addlinespace[2pt]
+R2 & Kept every row dated 2025 (183,787) and the 6 December 2024 rows scheduled to land, or landing, on or after 1 January 2025 00:00. The other 15,570 December 2024 rows are not kept & 199,363 & 183,793 & Project rows: the hours of 2025 (rule from prompt 14) \\
+\addlinespace[2pt]
+17 (P17) & Read FlightDate as a date with the exact format yyyy-mm-dd: 183,793 values converted, 0 failed & 183,793 & 183,793 & P17: written yyyy-mm-dd, while the dictionary says yyyymmdd \\
+\addlinespace[2pt]
+13 (P13) & Checked that every value ends in .00, then stored as whole numbers: DepDelay 182,457; ArrDelay 182,173; Cancelled 183,793; Diverted 183,793; DivReachedDest 222; DivArrDelay 210; CRSElapsedTime 183,793 (916,441 values) & 183,793 & 183,793 & P13: whole numbers written with decimals \\
+\addlinespace[2pt]
+14 (P14) & DOT\_ID\_Reporting\_Airline, OriginAirportID and Flight\_Number\_Reporting\_Airline stay text. 0 values changed & 183,793 & 183,793 & P14: codes, not quantities; the first two are join keys \\
+\addlinespace[2pt]
+4 (P3) & Cancelled flights keep DepDelay as recorded: 62 have one, 63 have a DepTime (OO 3336 from SAN on 26 September 2025 has a DepTime but no DepDelay). DepTime is read only for this check. 0 values changed & 183,793 & 183,793 & P3: the files record a departure \\
+\addlinespace[2pt]
+3 (P2) & 2400 left as written (196 values in the audit); DepTime, WheelsOff, WheelsOn and ArrTime feed no variable. 0 values changed & 183,793 & 183,793 & P2 \\
+\addlinespace[2pt]
+5 (P4) & Routes with two distances left as written; Distance is not read. 0 values changed & 183,793 & 183,793 & P4 \\
+\addlinespace[2pt]
+6 (P5) & ArrDel15 left missing where empty; not read. 0 values changed & 183,793 & 183,793 & P5 \\
+\addlinespace[2pt]
+7 (P6) & DepDel15 left missing where empty; not read. 0 values changed & 183,793 & 183,793 & P6 \\
+\addlinespace[2pt]
+9 (P8) & The 655 mph row left as written; Distance and AirTime are not read. 0 values changed & 183,793 & 183,793 & P8 \\
+\addlinespace[2pt]
+10 (P9) & DivAirportLandings = 9 left as written and recorded as UNDOCUMENTED; not read; L\_DIVERSIONS not downloaded. 0 values changed & 183,793 & 183,793 & P9 \\
+\addlinespace[2pt]
+21 & Scheduled arrival = FlightDate + CRSArrTime, plus one day when CRSArrTime is earlier than CRSDepTime (3,449 flights) & 183,793 & 183,793 & Rule from prompts 4 and 6 \\
+\addlinespace[2pt]
+22 & Landing = scheduled arrival + ArrDelay (182,173 flights), or + DivArrDelay for diverted flights that reached LAS (210). The 1,398 cancelled and 12 other diverted flights do not land & 183,793 & 183,793 & Rule from prompts 4 and 6 \\
+\addlinespace[2pt]
+23 & Scheduled departure = scheduled arrival $-$ CRSElapsedTime; actual departure = scheduled departure + DepDelay, both on the LAS clock. CRSElapsedTime is present and positive in all 183,793 rows & 183,793 & 183,793 & Rule from prompt 6; origin time zones are not in data/raw \\
+\addlinespace[2pt]
+16 (P16) & Read the T-100 file with every value as text; AIRLINE\_ID, ORIGIN\_AIRPORT\_ID and DEST\_AIRPORT\_ID stay text. 0 values changed & 455,832 & 455,832 & P16 \\
+\addlinespace[2pt]
+R3 & Kept T-100 rows with CLASS = F & 455,832 & 358,904 & Project rows (prompts 5 and 6) \\
+\addlinespace[2pt]
+R4 & Kept class F rows into LAS (DEST\_AIRPORT\_ID = 12889) & 358,904 & 7,333 & Project rows (prompts 5 and 6) \\
+\addlinespace[2pt]
+15 (P15) & Checked that every value ends in .00, then stored PASSENGERS and DEPARTURES\_PERFORMED as whole numbers (14,666 values) & 7,333 & 7,333 & P15 \\
+\addlinespace[2pt]
+8 (P7) & Kept the 14 LAS-to-LAS rows (121 passengers) in the sums; no kept flight comes from LAS, so they join to nothing & 7,333 & 7,333 & P7 \\
+\addlinespace[2pt]
+2 (P1) & Summed PASSENGERS and DEPARTURES\_PERFORMED by AIRLINE\_ID, ORIGIN\_AIRPORT\_ID, YEAR and MONTH; passengers per flight = PASSENGERS ÷ DEPARTURES\_PERFORMED. 0 route-months have 0 departures & 7,333 rows & 3,136 route-months & P1: nothing in the 13 fields tells the rows apart; rule from prompt 6 \\
+\addlinespace[2pt]
+19 & Joined each flight to its route-month (many-to-one); the 6 December 2024 flights use January 2025. 0 flights without an estimate. The prompt 6 subset (183,787 dated 2025 + F9 1850 from SFO) is 183,788 flights, all joined. 359 route-months (461,861 of 24,762,353 passengers) link to no kept flight & 183,793 flights & 183,793 flights & Plan step 19 (a); the rates are whole-month figures (limitation, prompt 7) \\
+\addlinespace[2pt]
+20 & Made the 8,760 local clock hours of 2025 & 0 & 8,760 hours & Naive clock time, as in prompts 4 to 7 \\
+\addlinespace[2pt]
+11 (P10 + P11) & Each flight counts only in the 2025 hours it falls in, scheduled and landing sides separately. 13 flights scheduled outside 2025 (5 in December 2024, 8 in 2026) and 11 landings outside 2025 (10 in 2026, 1 in 2024) fall in no hour. No row dropped & 183,793 flights & 183,793 flights & P10, P11 \\
+\addlinespace[2pt]
+25 & scheduled and est\_sched\_pax: flights scheduled to land in the hour, cancelled and diverted included (183,780 flights; 1,508 hours with none) & 8,760 & 8,760 & Plan step 25 (a) \\
+\addlinespace[2pt]
+26 & landed and est\_landed\_pax: flights landing in the hour, diverted flights that reached LAS included (182,372 landings) & 8,760 & 8,760 & Plan step 26 (a) \\
+\addlinespace[2pt]
+24 & departed and overdue at the decision time (hour start $-$ 2 hours, strictly before), counted among the flights scheduled in the hour: 86,639 and 8,135 over the year & 8,760 & 8,760 & Plan step 24 (a) \\
+\addlinespace[2pt]
+27 & pax\_gap = est\_landed\_pax $-$ est\_sched\_pax; missing in 0 hours & 8,760 & 8,760 & Plan step 27 (a) \\
+\addlinespace[2pt]
+28 & any\_cxl\_div = 1 if any flight scheduled in the hour was cancelled or diverted (1,113 hours) & 8,760 & 8,760 & Plan step 28 (a) \\
+\addlinespace[2pt]
+29 & holiday = 1 in the 24 hours of each of the 11 OPM 2025 holiday dates (12 entries; 264 hours) & 8,760 & 8,760 & Plan step 29 (a) \\
+\addlinespace[2pt]
+30 & hour (0--23), weekday (1 = Monday \ldots{} 7 = Sunday) and month (1--12) from hour\_start & 8,760 & 8,760 & Plan step 30 (a) \\
+\addlinespace[2pt]
+31 & avg\_depdelay\_departed and avg\_arrdelay\_landed\_prev60 not made & 8,760 & 8,760 & Plan step 31 (a) \\
+\addlinespace[2pt]
+36 & projected\_shift = estimated passengers shifting into the hour $-$ shifting out. Only flights that departed strictly before the hour's decision time count; a departed flight's projected arrival is its scheduled arrival + DepDelay. Shifting in: departed flights scheduled for another hour whose projected arrival is in this hour (21,293 flights, 3,117,724.9 passengers over the year). Shifting out: departed flights scheduled for this hour whose projected arrival is in another hour (15,665 flights, 2,296,284.7 passengers). 0 hours missing; exactly 0 in 1,221 hours & 8,760 & 8,760 & Step 36 as defined in prompt 17; overdue, cancelled and not-yet-due flights are left to overdue\_at\_decision \\
+\addlinespace[2pt]
+32 & Renamed 6 columns: hour $\rightarrow$ hour\_of\_day, weekday $\rightarrow$ day\_of\_week, scheduled $\rightarrow$ scheduled\_flights, landed $\rightarrow$ landed\_flights, departed $\rightarrow$ departed\_by\_decision, overdue $\rightarrow$ overdue\_at\_decision & 8,760 & 8,760 & Plan step 32 (a) \\
+\addlinespace[2pt]
+33 & Set types: hour\_start date-time; 9 count and 0/1 columns whole numbers; 4 passenger columns decimals & 8,760 & 8,760 & Plan step 33 (a) \\
+\addlinespace[2pt]
+34 & Checked 8,760 unique hours, 183,793 flights joined, 183,780 scheduled, 182,372 landed, 1,113 any\_cxl\_div hours, 264 holiday hours, 0 missing pax\_gap and 14 columns, then saved \path{data/processed/las_hourly_2025.csv} (8,760 rows $\times$ 14 columns) & 8,760 & 8,760 & Plan step 34 (a) \\
+\addlinespace[2pt]
+35 & Steps 2 to 34 and 36 in one script, in build order. It prints the rows before and after each step, and stops without saving if a count differs from the plan & --- & --- & Plan step 35 (a): no in-between data file \\
+\addlinespace[2pt]
+\end{longtable}}

@@ -163,7 +163,7 @@ def check(name, sha, rec, where="data/raw", fresh=False):
                f"  recorded in documentation/data_provenance.md: {rec[name]}\n"
                f"  this file:                                    {sha}\n"
                f"{advice}\n  python3 {SCRIPT} --replace-checksum \"{name}\"\n"
-               'The README explains more under "If step 1 stops with a checksum message".')
+               'The README explains more under "If step 3 stops with a checksum message".')
 
 
 def check_holidays(raw):
