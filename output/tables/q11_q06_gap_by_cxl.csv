@@ -1,0 +1,5 @@
+Hours included,Any flight scheduled in the hour cancelled or diverted (any_cxl_div),Hours (n),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Fewer than 30 hours
+All hours,0,7647,0.0,-681.8,684.08,no
+Hours with at least one scheduled flight,0,6139,-31.69,-752.17,739.78,no
+All hours,1,1113,-266.61,-1191.59,653.74,no
+Hours with at least one scheduled flight,1,1113,-266.61,-1191.59,653.74,no

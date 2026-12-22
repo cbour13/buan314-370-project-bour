@@ -1,0 +1,21 @@
+Side,Rank,Date,Hours (n),Sum of Estimated passengers landed minus scheduled in the hour (pax_gap) over the date,Fewer than 30 hours
+largest shortfall,1,2025-02-13,24,-17856.45,yes
+largest shortfall,2,2025-06-05,24,-7837.13,yes
+largest shortfall,3,2025-11-09,24,-6615.33,yes
+largest shortfall,4,2025-01-09,24,-5383.08,yes
+largest shortfall,5,2025-03-16,24,-5307.51,yes
+largest shortfall,6,2025-07-13,24,-5138.65,yes
+largest shortfall,7,2025-09-26,24,-5078.29,yes
+largest shortfall,8,2025-07-31,24,-4705.28,yes
+largest shortfall,9,2025-07-01,24,-4573.16,yes
+largest shortfall,10,2025-10-10,24,-4430.97,yes
+largest surplus,1,2025-02-14,24,7408.44,yes
+largest surplus,2,2025-10-11,24,5320.54,yes
+largest surplus,3,2025-03-18,24,3766.6,yes
+largest surplus,4,2025-11-27,24,3669.85,yes
+largest surplus,5,2025-09-27,24,2784.63,yes
+largest surplus,6,2025-07-04,24,2666.03,yes
+largest surplus,7,2025-06-03,24,2618.18,yes
+largest surplus,8,2025-06-06,24,2526.53,yes
+largest surplus,9,2025-10-28,24,2410.16,yes
+largest surplus,10,2025-07-18,24,2324.69,yes

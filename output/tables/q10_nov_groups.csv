@@ -1,0 +1,5 @@
+Group,Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+7 to 16 November (flight-cut days),240,116,48.3,no
+Other 20 days of November,480,39,8.1,no
+"7 to 16 November, 6 a.m. to 10 p.m. (hours starting 06:00 to 21:00)",160,104,65.0,no
+"7 to 16 November, overnight (hours starting 22:00 to 05:00)",80,12,15.0,no

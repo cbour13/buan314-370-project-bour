@@ -1,0 +1,3 @@
+holiday,Hours (n),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+0,8496,0.0,-759.62,679.78,1075,12.7,no
+1,264,0.0,-850.03,721.4,38,14.4,no

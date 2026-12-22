@@ -1,0 +1,8 @@
+Day of week (day_of_week),Name,Hours (n),Mean of Estimated passengers landed minus scheduled in the hour (pax_gap),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,% of hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,Fewer than 30 hours
+1,Monday,1248,-20.25,0.0,-796.77,689.88,567,45.4,no
+2,Tuesday,1248,24.3,0.0,-683.79,669.59,532,42.6,no
+3,Wednesday,1272,-12.26,0.0,-644.02,597.37,569,44.7,no
+4,Thursday,1248,-78.23,0.0,-877.47,649.78,570,45.7,no
+5,Friday,1248,-13.24,0.0,-821.79,757.81,581,46.6,no
+6,Saturday,1248,17.22,0.0,-693.36,725.13,541,43.3,no
+7,Sunday,1248,-68.08,0.0,-844.31,645.57,580,46.5,no

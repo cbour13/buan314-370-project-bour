@@ -1,0 +1,25 @@
+Hours included,Month (month),Name,Hours (n),Mean of Estimated passengers landed minus scheduled in the hour (pax_gap),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,% of hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,Fewer than 30 hours
+All hours,1,January,744,-30.6,0.0,-686.1,547.73,321,43.1,no
+Hours with at least one scheduled flight,1,January,593,-48.06,-34.96,-776.84,627.79,321,54.1,no
+All hours,2,February,672,-24.0,0.0,-740.16,653.88,291,43.3,no
+Hours with at least one scheduled flight,2,February,540,-45.04,-63.14,-823.49,744.38,291,53.9,no
+All hours,3,March,744,-23.19,0.0,-672.4,642.82,316,42.5,no
+Hours with at least one scheduled flight,3,March,607,-37.8,-47.97,-737.11,684.84,316,52.1,no
+All hours,4,April,720,-6.43,0.0,-701.37,647.18,314,43.6,no
+Hours with at least one scheduled flight,4,April,597,-31.79,-53.12,-773.07,714.01,314,52.6,no
+All hours,5,May,744,-15.51,0.0,-728.25,682.4,340,45.7,no
+Hours with at least one scheduled flight,5,May,620,-52.25,-46.18,-778.39,720.16,340,54.8,no
+All hours,6,June,720,-28.96,0.0,-828.56,807.97,355,49.3,no
+Hours with at least one scheduled flight,6,June,600,-84.78,-148.04,-906.79,843.65,355,59.2,no
+All hours,7,July,744,-36.12,0.0,-948.47,773.18,365,49.1,no
+Hours with at least one scheduled flight,7,July,620,-93.23,-113.1,-1011.24,794.86,365,58.9,no
+All hours,8,August,744,-9.38,0.0,-804.56,686.8,322,43.3,no
+Hours with at least one scheduled flight,8,August,621,-44.64,-55.68,-873.32,739.83,322,51.9,no
+All hours,9,September,720,-10.55,0.0,-712.91,657.99,307,42.6,no
+Hours with at least one scheduled flight,9,September,600,-42.03,-22.91,-792.49,705.2,307,51.2,no
+All hours,10,October,744,-10.18,0.0,-742.71,646.47,329,44.2,no
+Hours with at least one scheduled flight,10,October,620,-44.53,-29.89,-788.09,714.34,329,53.1,no
+All hours,11,November,720,-47.42,0.0,-899.61,693.57,333,46.2,no
+Hours with at least one scheduled flight,11,November,608,-90.12,-82.67,-933.77,758.39,333,54.8,no
+All hours,12,December,744,-15.92,0.0,-753.41,664.8,347,46.6,no
+Hours with at least one scheduled flight,12,December,626,-55.14,-95.92,-817.14,730.51,347,55.4,no

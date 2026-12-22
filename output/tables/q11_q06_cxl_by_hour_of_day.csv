@@ -1,0 +1,49 @@
+Hours included,hour_of_day,Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+All hours,0,365,27,7.4,no
+Hours with at least one scheduled flight,0,365,27,7.4,no
+All hours,1,365,1,0.3,no
+Hours with at least one scheduled flight,1,46,1,2.2,no
+All hours,2,365,0,0.0,no
+Hours with at least one scheduled flight,2,2,0,0.0,yes
+All hours,3,365,0,0.0,no
+Hours with at least one scheduled flight,3,1,0,0.0,yes
+All hours,4,365,0,0.0,no
+Hours with at least one scheduled flight,4,0,,,yes
+All hours,5,365,6,1.6,no
+Hours with at least one scheduled flight,5,269,6,2.2,no
+All hours,6,365,21,5.8,no
+Hours with at least one scheduled flight,6,364,21,5.8,no
+All hours,7,365,40,11.0,no
+Hours with at least one scheduled flight,7,365,40,11.0,no
+All hours,8,365,47,12.9,no
+Hours with at least one scheduled flight,8,365,47,12.9,no
+All hours,9,365,70,19.2,no
+Hours with at least one scheduled flight,9,365,70,19.2,no
+All hours,10,365,51,14.0,no
+Hours with at least one scheduled flight,10,365,51,14.0,no
+All hours,11,365,63,17.3,no
+Hours with at least one scheduled flight,11,365,63,17.3,no
+All hours,12,365,56,15.3,no
+Hours with at least one scheduled flight,12,365,56,15.3,no
+All hours,13,365,42,11.5,no
+Hours with at least one scheduled flight,13,365,42,11.5,no
+All hours,14,365,64,17.5,no
+Hours with at least one scheduled flight,14,365,64,17.5,no
+All hours,15,365,57,15.6,no
+Hours with at least one scheduled flight,15,365,57,15.6,no
+All hours,16,365,60,16.4,no
+Hours with at least one scheduled flight,16,365,60,16.4,no
+All hours,17,365,53,14.5,no
+Hours with at least one scheduled flight,17,365,53,14.5,no
+All hours,18,365,67,18.4,no
+Hours with at least one scheduled flight,18,365,67,18.4,no
+All hours,19,365,64,17.5,no
+Hours with at least one scheduled flight,19,365,64,17.5,no
+All hours,20,365,86,23.6,no
+Hours with at least one scheduled flight,20,365,86,23.6,no
+All hours,21,365,86,23.6,no
+Hours with at least one scheduled flight,21,365,86,23.6,no
+All hours,22,365,83,22.7,no
+Hours with at least one scheduled flight,22,365,83,22.7,no
+All hours,23,365,69,18.9,no
+Hours with at least one scheduled flight,23,365,69,18.9,no

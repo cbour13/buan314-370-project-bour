@@ -1,0 +1,10 @@
+Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),Hours (n),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+0,4937,3.63,-474.18,678.4,198,4.0,no
+1,1823,-65.21,-816.84,733.84,336,18.4,no
+2,970,-167.07,-926.0,654.41,188,19.4,no
+3,488,-288.2,-1093.48,603.72,128,26.2,no
+4,248,-366.95,-1201.57,509.62,103,41.5,no
+5,130,-514.75,-1269.82,395.31,60,46.2,no
+6,60,-558.4,-1823.84,801.62,35,58.3,no
+7,39,-737.36,-1499.85,-93.62,18,46.2,no
+8 or more,65,-1070.97,-1950.04,100.48,47,72.3,no

@@ -1,0 +1,2 @@
+Pair,Hours (n),Pearson correlation (r),Fewer than 30 hours
+"Estimated passengers landed minus scheduled in the hour (pax_gap) with Estimated passengers projected to shift into the hour minus out of it, from flights departed by the decision time (projected_shift)",8760,0.4411,no

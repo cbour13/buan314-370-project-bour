@@ -1,0 +1,25 @@
+Hours included,Month (month),Name,Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+All hours,1,January,744,130,17.5,no
+Hours with at least one scheduled flight,1,January,593,130,21.9,no
+All hours,2,February,672,78,11.6,no
+Hours with at least one scheduled flight,2,February,540,78,14.4,no
+All hours,3,March,744,83,11.2,no
+Hours with at least one scheduled flight,3,March,607,83,13.7,no
+All hours,4,April,720,60,8.3,no
+Hours with at least one scheduled flight,4,April,597,60,10.1,no
+All hours,5,May,744,88,11.8,no
+Hours with at least one scheduled flight,5,May,620,88,14.2,no
+All hours,6,June,720,111,15.4,no
+Hours with at least one scheduled flight,6,June,600,111,18.5,no
+All hours,7,July,744,148,19.9,no
+Hours with at least one scheduled flight,7,July,620,148,23.9,no
+All hours,8,August,744,65,8.7,no
+Hours with at least one scheduled flight,8,August,621,65,10.5,no
+All hours,9,September,720,54,7.5,no
+Hours with at least one scheduled flight,9,September,600,54,9.0,no
+All hours,10,October,744,62,8.3,no
+Hours with at least one scheduled flight,10,October,620,62,10.0,no
+All hours,11,November,720,155,21.5,no
+Hours with at least one scheduled flight,11,November,608,155,25.5,no
+All hours,12,December,744,79,10.6,no
+Hours with at least one scheduled flight,12,December,626,79,12.6,no

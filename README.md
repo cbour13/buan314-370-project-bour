@@ -30,7 +30,15 @@ An exploratory data analysis in Python, built so that anyone can rerun it from t
 
 ## How to run it
 
-TBD. Instructions will go here once the scripts are written. One master script in `scripts/` will run every numbered script in order, reading from `data/raw/` and writing to `data/processed/` and `output/`.
+Run the numbered scripts from the project folder, in this order:
+
+1. `python3 scripts/01_download.py`: downloads the raw data into `data/raw/`
+2. `python3 scripts/02_audit.py`: writes the data audit, `documentation/data_audit.md`
+3. `python3 scripts/03_build_hourly.py`: builds `data/processed/las_hourly_2025.csv`
+4. `python3 scripts/04_validate.py`: checks the processed file against the codebook and the wrangling log
+5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions to `output/tables/`
+
+One master script in `scripts/` will later run every numbered script in this order, reading from `data/raw/` and writing to `data/processed/` and `output/`.
 
 ## Folder layout
 

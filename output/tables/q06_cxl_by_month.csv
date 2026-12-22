@@ -1,0 +1,13 @@
+Month (month),Name,Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+1,January,744,130,17.5,no
+2,February,672,78,11.6,no
+3,March,744,83,11.2,no
+4,April,720,60,8.3,no
+5,May,744,88,11.8,no
+6,June,720,111,15.4,no
+7,July,744,148,19.9,no
+8,August,744,65,8.7,no
+9,September,720,54,7.5,no
+10,October,744,62,8.3,no
+11,November,720,155,21.5,no
+12,December,744,79,10.6,no

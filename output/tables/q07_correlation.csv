@@ -1,0 +1,2 @@
+Pair,Hours (n),Pearson correlation (r),Fewer than 30 hours
+Estimated passengers landed minus scheduled in the hour (pax_gap) with Estimated passengers on flights scheduled to land in the hour (est_sched_pax),8760,-0.3679,no

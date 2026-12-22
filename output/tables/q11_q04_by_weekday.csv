@@ -1,0 +1,15 @@
+Hours included,Day of week (day_of_week),Name,Hours (n),Mean of Estimated passengers landed minus scheduled in the hour (pax_gap),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,% of hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,Fewer than 30 hours
+All hours,1,Monday,1248,-20.25,0.0,-796.77,689.88,567,45.4,no
+Hours with at least one scheduled flight,1,Monday,1039,-67.12,-63.2,-876.41,732.96,567,54.6,no
+All hours,2,Tuesday,1248,24.3,0.0,-683.79,669.59,532,42.6,no
+Hours with at least one scheduled flight,2,Tuesday,1036,-6.64,-25.14,-724.92,696.83,532,51.4,no
+All hours,3,Wednesday,1272,-12.26,0.0,-644.02,597.37,569,44.7,no
+Hours with at least one scheduled flight,3,Wednesday,1046,-34.8,-47.29,-698.49,670.25,569,54.4,no
+All hours,4,Thursday,1248,-78.23,0.0,-877.47,649.78,570,45.7,no
+Hours with at least one scheduled flight,4,Thursday,1027,-115.58,-124.12,-951.78,707.38,570,55.5,no
+All hours,5,Friday,1248,-13.24,0.0,-821.79,757.81,581,46.6,no
+Hours with at least one scheduled flight,5,Friday,1035,-51.5,-96.83,-905.77,803.38,581,56.1,no
+All hours,6,Saturday,1248,17.22,0.0,-693.36,725.13,541,43.3,no
+Hours with at least one scheduled flight,6,Saturday,1037,-13.1,-33.31,-762.59,773.26,541,52.2,no
+All hours,7,Sunday,1248,-68.08,0.0,-844.31,645.57,580,46.5,no
+Hours with at least one scheduled flight,7,Sunday,1032,-103.75,-105.29,-932.93,711.34,580,56.2,no

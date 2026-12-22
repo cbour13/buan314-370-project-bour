@@ -1,0 +1,13 @@
+Month (month),Name,Hours (n),Mean of Estimated passengers landed minus scheduled in the hour (pax_gap),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,% of hours with Estimated passengers landed minus scheduled in the hour (pax_gap) below 0,Fewer than 30 hours
+1,January,744,-30.6,0.0,-686.1,547.73,321,43.1,no
+2,February,672,-24.0,0.0,-740.16,653.88,291,43.3,no
+3,March,744,-23.19,0.0,-672.4,642.82,316,42.5,no
+4,April,720,-6.43,0.0,-701.37,647.18,314,43.6,no
+5,May,744,-15.51,0.0,-728.25,682.4,340,45.7,no
+6,June,720,-28.96,0.0,-828.56,807.97,355,49.3,no
+7,July,744,-36.12,0.0,-948.47,773.18,365,49.1,no
+8,August,744,-9.38,0.0,-804.56,686.8,322,43.3,no
+9,September,720,-10.55,0.0,-712.91,657.99,307,42.6,no
+10,October,744,-10.18,0.0,-742.71,646.47,329,44.2,no
+11,November,720,-47.42,0.0,-899.61,693.57,333,46.2,no
+12,December,744,-15.92,0.0,-753.41,664.8,347,46.6,no

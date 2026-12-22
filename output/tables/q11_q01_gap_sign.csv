@@ -1,0 +1,7 @@
+Hours included,Estimated passengers landed minus scheduled in the hour (pax_gap),Hours,Hours (n),% of hours,Fewer than 30 hours
+All hours,below 0,3940,8760,45.0,no
+Hours with at least one scheduled flight,below 0,3940,7252,54.3,no
+All hours,exactly 0,855,8760,9.8,no
+Hours with at least one scheduled flight,exactly 0,24,7252,0.3,no
+All hours,above 0,3965,8760,45.3,no
+Hours with at least one scheduled flight,above 0,3288,7252,45.3,no

@@ -1,0 +1,15 @@
+Hours included,Day of week (day_of_week),Name,Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+All hours,1,Monday,1248,188,15.1,no
+Hours with at least one scheduled flight,1,Monday,1039,188,18.1,no
+All hours,2,Tuesday,1248,127,10.2,no
+Hours with at least one scheduled flight,2,Tuesday,1036,127,12.3,no
+All hours,3,Wednesday,1272,105,8.3,no
+Hours with at least one scheduled flight,3,Wednesday,1046,105,10.0,no
+All hours,4,Thursday,1248,187,15.0,no
+Hours with at least one scheduled flight,4,Thursday,1027,187,18.2,no
+All hours,5,Friday,1248,217,17.4,no
+Hours with at least one scheduled flight,5,Friday,1035,217,21.0,no
+All hours,6,Saturday,1248,113,9.1,no
+Hours with at least one scheduled flight,6,Saturday,1037,113,10.9,no
+All hours,7,Sunday,1248,176,14.1,no
+Hours with at least one scheduled flight,7,Sunday,1032,176,17.1,no
