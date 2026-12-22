@@ -2,13 +2,18 @@
 
 Run from anywhere:   python3 scripts/05_explore.py
 
-Reads only data/processed/las_hourly_2025.csv. Writes the tables that answer
+Reads data/processed/las_hourly_2025.csv. Writes the tables that answer
 each sub-question to output/tables/ as CSV files whose names start with the
 sub-question number (q01_..., q02_..., ... q12_...). It also writes the
 correlation matrix of the numeric variables, and the pairs with |r| of 0.2
 or more, to output/tables/. The figures, the heat map of that matrix
 included, are drawn by scripts/06_figures.py, which takes its labels from
 this script. No models, nothing written anywhere else.
+
+One more table, predictor_evidence.csv, holds the evidence for the candidate
+predictors that is in no other table. One part of it, how many overdue flights
+were cancelled, needs single flights, so it reads data/raw/ through the
+functions of scripts/03_build_hourly.py, which save nothing here.
 
 Rules followed in every table:
 - "Hours (n)" gives the number of hours behind every mean, median,
@@ -31,7 +36,10 @@ documented in the codebook, the wrangling log and the EDA plan. If one
 differs, it stops and saves nothing.
 """
 
+import contextlib
 import datetime
+import importlib
+import io
 import sys
 from pathlib import Path
 
@@ -275,6 +283,63 @@ def correlation_tables(H):
     return C, n, matrix, pairs
 
 
+def overdue_cancelled(H):
+    """How many of the flights in overdue_at_decision were cancelled. Rebuilds the flights in memory with
+    the functions of 03_build_hourly.py, checks them against H, and saves nothing."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/
+    build = importlib.import_module("03_build_hourly")
+    with contextlib.redirect_stdout(io.StringIO()):  # its own step-by-step report is not repeated here
+        F = build.build_flights()
+        build.build_hours(F)                         # adds sched_hour, departed and overdue to F
+    F = F[F.sched_hour.isin(H.ts)]
+    cancelled = F.Cancelled.astype(float) == 1
+    diverted = F.Diverted.astype(float) == 1
+    od = F[F.overdue]
+    expect("overdue flights rebuilt, by hour, equal overdue_at_decision",
+           bool((H.ts.map(od.sched_hour.value_counts()).fillna(0) == H.overdue_at_decision).all()), True)
+    expect("yes hours rebuilt from the flights equal any_cxl_div",
+           set(F.sched_hour[cancelled | diverted]) == set(H.ts[H.any_cxl_div == 1]), True)
+    odc = F[F.overdue & cancelled]
+    per_hour = H.ts.map(odc.sched_hour.value_counts()).fillna(0)
+    return {"overdue": len(od), "overdue_cancelled": len(odc), "yes_hours": int((per_hour > 0).sum()),
+            "r_rest": H.any_cxl_div.corr(H.overdue_at_decision - per_hour)}
+
+
+def predictor_evidence(H):
+    """The evidence for the candidate predictors that no other table holds."""
+    rows = []
+
+    def add(target, candidate, measure, group, value, n, unit="hours", count=None):
+        rows.append({"Target": target, "Candidate predictor": candidate, "Measure": measure, "Group": group,
+                     "Value": value, "Rows behind it (n)": n, "Unit of the rows": unit,
+                     "Count behind a percentage": count})
+
+    for v, name in ((1, "Federal holiday"), (0, "Other days")):
+        G = H[H.holiday == v]
+        add(GAP, head("holiday"), "Mean of the target", name, round(G.pax_gap.mean(), 2), len(G))
+    for var in ("overdue_at_decision", "scheduled_flights"):
+        for v, name in ((1, "Hours with a cancellation or diversion"), (0, "Hours without one")):
+            G = H[H.any_cxl_div == v]
+            add(CXL, head(var), "Mean of the candidate", name, round(G[var].mean(), 2), len(G))
+    by_hour = H.groupby("hour_of_day").scheduled_flights.transform("mean")
+    add("Both", f"{head('scheduled_flights')} and {head('hour_of_day')}",
+        "Pearson correlation (r) of the hour's scheduled flights with the average for its hour of the day",
+        "All hours", round(H.scheduled_flights.corr(by_hour), 4), len(H))
+    c = overdue_cancelled(H)
+    yes = int(H.any_cxl_div.sum())
+    od = head("overdue_at_decision")
+    add(CXL, od, "% of overdue flights that were cancelled", "All overdue flights",
+        round(100 * c["overdue_cancelled"] / c["overdue"], 1), c["overdue"], "flights", c["overdue_cancelled"])
+    add(CXL, od, "% of hours with a cancelled flight already counted as overdue",
+        "Hours with a cancellation or diversion", round(100 * c["yes_hours"] / yes, 1), yes, "hours",
+        c["yes_hours"])
+    add(CXL, od, "Pearson correlation (r) of the target with the overdue flights that were not cancelled",
+        "All hours", round(c["r_rest"], 4), len(H))
+    T = pd.DataFrame(rows)
+    T["Count behind a percentage"] = T["Count behind a percentage"].astype("Int64")
+    return T
+
+
 def main():
     print(f"Reading {DATA.relative_to(ROOT)}")
     H = pd.read_csv(DATA, float_precision="round_trip")
@@ -412,6 +477,11 @@ def main():
     expect("r pax_gap with overdue_at_decision, as in q08",
            round(C.loc["pax_gap", "overdue_at_decision"], 4), -0.2905)
     expect("r pax_gap with projected_shift, as in q09", round(C.loc["pax_gap", "projected_shift"], 4), 0.4411)
+
+    # Evidence for the candidate predictors of the two models that no table above holds
+    T["predictor_evidence"] = predictor_evidence(H)
+    expect("hours in the holiday and other-day means add up",
+           int(T["predictor_evidence"]["Rows behind it (n)"].iloc[:2].sum()), 8760)
 
     if PROBLEMS:
         sys.exit("STOPPED: " + "; ".join(PROBLEMS) + ". Nothing was saved.")
