@@ -151,13 +151,19 @@ def check(name, sha, rec, where="data/raw", fresh=False):
     """Compare a file's checksum with the recorded one. Stops if they differ."""
     if name in rf.CHANGING or name not in rec or rec[name] == sha:
         return
+    if fresh:
+        advice = ("The download was not kept. Run the script again; if it differs again, the publisher has changed the file.\n"
+                  f"Only if you mean to accept the new version: first save it yourself as data/raw/{name}\n"
+                  "(its address is in documentation/data_provenance.md) and check it. Then run:")
+    else:
+        advice = ("The file is damaged, was changed, or is a different version. It was left as it is, and so was the record.\n"
+                  "To get a clean copy, move the file out of the folder and run the script again.\n"
+                  "Only if you mean to accept the new version, after checking it:")
     raise Stop(f"{name} in {where} does not match its recorded checksum.\n"
                f"  recorded in documentation/data_provenance.md: {rec[name]}\n"
                f"  this file:                                    {sha}\n"
-               + ("The download was not kept. Run the script again; if it differs again, the publisher has changed the file."
-                  if fresh else "The file is damaged, was changed, or is a different version. It was left as it is, and so was the "
-                  "record.\nTo get a clean copy, move the file out of the folder and run the script again.")
-               + f"\nOnly if you mean to accept the new version:  python3 {SCRIPT} --replace-checksum \"{name}\"")
+               f"{advice}\n  python3 {SCRIPT} --replace-checksum \"{name}\"\n"
+               'The README explains more under "If step 1 stops with a checksum message".')
 
 
 def check_holidays(raw):
