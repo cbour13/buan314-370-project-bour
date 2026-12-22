@@ -4,6 +4,8 @@
 
 **Christian Bour** · BUAN 314-370 course project
 
+**[Read the static report (PDF)](report/Arrival_Vegas.pdf)**
+
 How many more or fewer passengers land at Harry Reid International Airport (Las Vegas) in each hour of 2025 than the timetable implied, and what can be known about it two hours ahead. Everything here is rebuilt from public data by the scripts in this repository.
 
 ## Problem statements
@@ -20,7 +22,7 @@ Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
 
 | Deliverable | Where |
 |---|---|
-| Static report (PDF) | **[PLACEHOLDER: not built yet]** It will be in [report/static/](report/static/) |
+| Static report (PDF) | [report/Arrival_Vegas.pdf](report/Arrival_Vegas.pdf) |
 | Static report source (Overleaf) | [report/static/report.tex](report/static/report.tex), with its three appendix files and nine figures in the same folder |
 | Interactive report | **[PLACEHOLDER: not built yet]** It will be [docs/index.html](docs/index.html), which now only says "coming soon" |
 | Presentation slides | **[PLACEHOLDER: not built yet]** They will be in [presentation/](presentation/) |
@@ -147,7 +149,8 @@ data/processed/      the hourly table the analysis uses
 output/tables/       summary tables and model results
 output/figures/      figures, as PNG and PDF
 documentation/       see below
-report/static/       the static report: its LaTeX source (the PDF is still to come)
+report/              the static report, as a PDF
+report/static/       its LaTeX source, for Overleaf
 docs/                the interactive report (placeholder)
 presentation/        slides and the link to the recording (placeholder)
 .githooks/           an optional check that keeps files over 50 MB out of commits;
