@@ -13,9 +13,13 @@ Writes each figure to output/figures/ as PNG and PDF:
 - q03_gap_by_hour_of_day: the mean pax_gap for each hour of the day, with the
   mean printed on the six bars the title names (report size, 6.5 in wide).
 - q05_week_168: two heat maps of the 168 hours of the week (day by hour of
-  day) sharing one diverging colour scale: the median pax_gap of each slot
-  and its 10th percentile, with the values printed in the four slots the
-  title's finding names (report size, 6.5 in wide).
+  day), each with its own diverging colour scale centred on zero: the median
+  pax_gap of each slot and its 10th percentile, with the values printed in
+  the four slots the title's finding names (report size, 6.5 in wide).
+- q08_cxl_by_overdue: the share of hours with any_cxl_div = 1 for each count
+  of flights overdue at the decision time (0 to 7, 8 or more), as a line with
+  a point per group, the hours in each group printed under it (report size,
+  6.5 in wide).
 
 Each figure has the analyst's finding as its title and a short note with the
 source and the number of rows. Before drawing, the script
@@ -58,6 +62,14 @@ DAY_SHORT = {1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun
 DAY_NAME = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday",
             7: "Sunday"}
 
+TITLE["q08_cxl_by_overdue"] = ("Two hours ahead, each overdue flight raises the chance of a cancellation or "
+                               "diversion: 4% with none, 72% with eight or more")
+# The overdue groups of output/tables/q08_by_overdue.csv: (hours, hours with any_cxl_div = 1).
+# The script checks these counts; the percentage is printed beside the groups in Q8_LABELLED.
+Q8_GROUPS = {"0": (4937, 198), "1": (1823, 336), "2": (970, 188), "3": (488, 128), "4": (248, 103),
+             "5": (130, 60), "6": (60, 35), "7": (39, 18), "8 or more": (65, 47)}
+Q8_LABELLED = ("0", "1", "4", "8 or more")
+
 # The hours the Q3 title names, with their mean pax_gap in output/tables/q03_by_hour_of_day.csv.
 # The script checks these means and prints them, rounded, on these bars only.
 Q3_TITLE_HOURS = {0: 556.68, 6: 472.45, 9: -322.25, 11: -312.91, 14: -317.85, 23: -340.35}
@@ -91,6 +103,26 @@ def print_week_summary(W):
              "10th percentile (right panel)": round(W.loc[(d, hh), "p10"], 2),
              "Printed right": fs.minus(W.loc[(d, hh), "p10"], ",.0f")} for d, hh in Q5_FINDING_SLOTS]
     print(pd.DataFrame(rows).to_string(index=False))
+
+
+def overdue_summary(H):
+    """Hours, hours with any_cxl_div = 1, and their share (%) for each overdue group, grouped as in q08."""
+    D = pd.DataFrame({"group": ex.overdue_groups(H["overdue_at_decision"]), "cxl": H["any_cxl_div"]})
+    g = D.groupby("group", observed=True, sort=True)["cxl"]
+    O = pd.DataFrame({"hours": g.size(), "cxl": g.sum()})
+    O.index = O.index.astype(str)
+    O["pct"] = 100 * O["cxl"] / O["hours"]
+    return O
+
+
+def print_overdue_summary(O):
+    print(pd.DataFrame({
+        "Flights overdue, 2 hours ahead": O.index,
+        "Hours (n)": O["hours"].to_numpy(),
+        f"Hours with: {fs.short_label('any_cxl_div')}": O["cxl"].to_numpy(),
+        "% (point height)": O["pct"].round(1).to_numpy(),
+        "Printed beside the point": [f"{v:.1f}%" if g in Q8_LABELLED else "" for g, v in O["pct"].items()],
+    }).to_string(index=False))
 
 
 def hour_summary(H):
@@ -181,32 +213,94 @@ def draw_hour_of_day(S, n):
     return fig
 
 
-def week_limit(W):
-    """The shared colour scale runs from -limit to +limit: the largest absolute value, rounded up to 100."""
-    return 100 * math.ceil(max(W["median"].abs().max(), W["p10"].abs().max()) / 100)
+def draw_overdue(O, n):
+    """Q8: share of hours with a cancellation or diversion for each overdue group, a line with points."""
+    fs.apply("report")
+    pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
+    colour = fs.CATEGORY["any_cxl_div"][1].colour
+    w, h = fs.REPORT_WIDTH, 4.2
+    fig = plt.figure(figsize=(w, h))
+    top = fs.title(fig, TITLE["q08_cxl_by_overdue"])
+    bottom = fs.note(fig, f"Source: BTS on-time data, 2025. {n:,} hours.\n"
+                          "Groups with six or more overdue flights each hold 65 hours or fewer.")
+
+    # Label of the vertical axis, read across, above the plot
+    ylab = fig.text(fs.MARGIN / w, top - 0.12 / h, "Hours with a cancellation or diversion (%)",
+                    ha="left", va="top", fontsize=lab)
+    ax_top = fs.edges(fig, ylab)[0] - 0.1 / h
+    ax_bottom = bottom + 0.72 / h
+    left, right = fs.MARGIN + 0.45, w - fs.MARGIN
+    ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
+
+    x = np.arange(len(O))
+    ax.plot(x, O["pct"], color=colour, linewidth=1.75, marker="o", markersize=6, markerfacecolor=colour,
+            markeredgecolor=fs.SURFACE, markeredgewidth=1.0, zorder=3, clip_on=False)
+    for i, (group, v) in enumerate(O["pct"].items()):  # the percentage beside the named groups
+        if group in Q8_LABELLED:
+            ax.annotate(f"{v:.1f}%", (i, v), xytext=(-5, 5), textcoords="offset points", ha="right",
+                        va="bottom", fontsize=pt * fs.VALUE_SCALE, color=fs.TEXT)
+    ax.set_ylim(0, 80)
+    ax.yaxis.set_major_locator(MultipleLocator(20))
+    ax.set_xlim(-0.5, len(O) - 0.5)
+    ax.spines["left"].set_visible(False)
+
+    # Groups along the bottom, and the hours in each group under them
+    ax.set_xticks(x)
+    ax.set_xticklabels(O.index)
+    base = blended_transform_factory(ax.transData, ax.transAxes)
+    below = offset_copy(base, fig=fig, y=-16, units="points")
+    for i, hours in enumerate(O["hours"]):
+        ax.text(i, 0, f"{hours:,}", transform=below, ha="center", va="top", color=fs.TEXT_SECONDARY)
+    ax.text(-0.5, 0, "Hours", transform=offset_copy(base, fig=fig, x=-4, y=-16, units="points"),
+            ha="right", va="top", color=fs.TEXT_SECONDARY)
+    ax.set_xlabel("Flights overdue two hours before the hour", labelpad=18)
+    fs.save(fig, FIG / "q08_cxl_by_overdue")
+    return fig
+
+
+# The two Q5 panels: column of week_summary(), panel title, colour-bar label
+Q5_PANELS = (("median", "A typical night (median)", "Typical night: median"),
+             ("p10", "A bad night (10th percentile)", "Bad night: 10th percentile"))
+BAR_STEPS = (100, 200, 250, 400, 500, 800, 1000, 2000)  # colour-bar tick spacing to choose from
+
+
+def panel_limit(s):
+    """A panel's colour scale runs from -limit to +limit: its largest absolute value, rounded up to 100."""
+    return 100 * math.ceil(s.abs().max() / 100)
+
+
+def bar_ticks(limit):
+    """Colour-bar ticks: 0 and two steps either side, the step the largest of BAR_STEPS that fits."""
+    step = max(t for t in BAR_STEPS if t <= limit / 2)
+    return list(range(-(limit // step) * step, limit + 1, step))
 
 
 def draw_week(W, n):
-    """Q5: median and 10th percentile of pax_gap for the 168 slots of the week, two panels, one colour scale."""
+    """Q5: median and 10th percentile of pax_gap for the 168 slots of the week, two panels,
+    each with its own colour scale centred on zero and its own colour bar."""
     fs.apply("report")
     pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
     w, h = fs.REPORT_WIDTH, 7.0
     fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, TITLE["q05_week_168"]) * h  # inches from the bottom
     bottom = fs.note(fig, f"{SOURCE} {n:,} hours; 52 per slot, 53 on Wednesdays.\n"
-                          "Each bad-night value rests on about five hours.") * h
-    limit = week_limit(W)
-    cmap, norm = fs.diverging_cmap(), fs.centred_norm(limit)
+                          "Each bad-night value rests on about five hours.\n"
+                          "The two panels use different colour scales.") * h
+    cmap = fs.diverging_cmap()
 
-    # Places, in inches: hour labels and their axis label on the left, two panels, colour bar under them
+    # Places, in inches: hour labels and their axis label on the left, two panels, a colour bar
+    # under each (its label above it), and the unit, once, under both bars
     left, gap, right = fs.MARGIN + 0.85, 0.15, w - fs.MARGIN
     pw = (right - left - gap) / 2
-    bar_y, bar_h = bottom + 0.5, 0.11
-    p_bottom, p_top = bar_y + bar_h + 0.22, top - 0.5
+    unit_y = bottom + 0.1
+    bar_y, bar_h = unit_y + 0.4, 0.11
+    p_bottom, p_top = bar_y + bar_h + 0.42, top - 0.5
     axes = []
-    for k, (col, name) in enumerate((("median", "A typical night (median)"),
-                                      ("p10", "A bad night (10th percentile)"))):
-        ax = fig.add_axes([(left + k * (pw + gap)) / w, p_bottom / h, pw / w, (p_top - p_bottom) / h])
+    for k, (col, name, bar_label) in enumerate(Q5_PANELS):
+        limit = panel_limit(W[col])
+        norm = fs.centred_norm(limit)
+        x0 = left + k * (pw + gap)
+        ax = fig.add_axes([x0 / w, p_bottom / h, pw / w, (p_top - p_bottom) / h])
         grid = W[col].unstack("day_of_week").loc[list(range(24)), list(range(1, 8))].to_numpy()
         mesh = ax.pcolormesh(np.arange(8), np.arange(25), grid, cmap=cmap, norm=norm,
                              edgecolors=fs.SURFACE, linewidth=0.6)
@@ -227,20 +321,22 @@ def draw_week(W, n):
                     fontsize=pt * fs.VALUE_SCALE, color=fs.text_on(cmap(norm(v))[:3]))
         axes.append(ax)
 
-    # Axis labels: hours down the left, days in the corner above the hour labels
+        # This panel's colour bar, centred under it
+        cw = 0.8 * pw
+        cax = fig.add_axes([(x0 + (pw - cw) / 2) / w, bar_y / h, cw / w, bar_h / h])
+        ticks = bar_ticks(limit)
+        bar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=ticks)
+        bar.ax.set_xticklabels([fs.minus(t, ",.0f") for t in ticks])
+        bar.outline.set_visible(False)
+        bar.ax.set_title(bar_label, fontsize=pt, pad=4)
+
+    # Axis labels: hours down the left, days in the corner above the hour labels; the unit of both bars
     fig.text(fs.MARGIN / w, (p_bottom + p_top) / 2 / h, "Hour of day (Las Vegas time)", rotation=90,
              ha="left", va="center", fontsize=lab)
     day_row = fs.edges(fig, axes[0].get_xticklabels()[0])
     fig.text((left - 0.05) / w, sum(day_row) / 2, "Day of week", ha="right", va="center", fontsize=pt)
-
-    # One colour bar for both panels, centred under them
-    cw = 0.6 * (right - left)
-    cax = fig.add_axes([(left + right - cw) / 2 / w, bar_y / h, cw / w, bar_h / h])
-    ticks = list(range(-(limit // 500) * 500, limit + 1, 500))  # multiples of 500, 0 included
-    bar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=ticks)
-    bar.ax.set_xticklabels([fs.minus(t, ",.0f") for t in ticks])
-    bar.outline.set_visible(False)
-    bar.set_label("Passenger gap (estimated passengers per hour)", size=pt)
+    fig.text((left + right) / 2 / w, unit_y / h, "Passenger gap (estimated passengers per hour)",
+             ha="center", va="bottom", fontsize=pt)
     fs.save(fig, FIG / "q05_week_168")
     return fig
 
@@ -347,6 +443,16 @@ def main():
         expect(f"median and 10th percentile, {DAY_NAME[d]} {clock_word(hh)}, as in q05",
                (round(W.loc[(d, hh), "median"], 2), round(W.loc[(d, hh), "p10"], 2)), (med, p10))
 
+    # Q8: overdue groups, grouped as in q08_by_overdue.csv
+    O = overdue_summary(H)
+    expect("overdue groups", list(O.index), list(Q8_GROUPS))
+    for group, (hours, cxl) in Q8_GROUPS.items():
+        expect(f"hours and hours with a cancellation or diversion, {group} overdue, as in q08",
+               (int(O.loc[group, "hours"]), int(O.loc[group, "cxl"])), (hours, cxl))
+    expect("hours in all overdue groups", int(O["hours"].sum()), 8760)
+    expect("largest group with six or more overdue flights, at most 65 hours",
+           int(O.loc[["6", "7", "8 or more"], "hours"].max()) <= 65, True)
+
     # The correlation matrix, computed as in 05_explore.py
     C, n_corr, _, _ = ex.correlation_tables(H)
     expect("hours used in the correlation matrix", n_corr, 8760)
@@ -363,12 +469,16 @@ def main():
     draw_hour_of_day(S, len(H))
     print("\nQ5 named slots behind the figure (pax_gap, estimated passengers per hour):")
     print_week_summary(W)
-    print(f"Shared colour scale: {fs.minus(-week_limit(W), ',.0f')} to {week_limit(W):,}")
+    for col, _, bar_label in Q5_PANELS:
+        print(f"{bar_label} colour scale: {fs.minus(-panel_limit(W[col]), ',.0f')} to {panel_limit(W[col]):,}")
     draw_week(W, len(H))
+    print("\nQ8 summary behind the figure:")
+    print_overdue_summary(O)
+    draw_overdue(O, len(H))
     draw_heatmap(C, n_corr, "slide")
     draw_heatmap(C, n_corr, "report")
-    print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, q05_week_168, correlation_heatmap "
-          "and correlation_heatmap_report (each .png and .pdf)")
+    print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, q05_week_168, q08_cxl_by_overdue, "
+          "correlation_heatmap and correlation_heatmap_report (each .png and .pdf)")
 
 
 if __name__ == "__main__":
