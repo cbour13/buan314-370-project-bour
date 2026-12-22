@@ -1,4 +1,6 @@
-# Arrival Gap
+# Whatever Happens in Vegas Stays in Vegas… But Rarely Stays on Schedule
+
+**When passengers really land at Harry Reid, and how a dispatcher should staff for it**
 
 **Christian Bour** · BUAN 314-370 course project
 
@@ -91,6 +93,33 @@ It should say there is nothing to commit. That means every table, every figure a
 
 **To run it again without downloading:** `python3 scripts/run_all.py --skip-download`. It first checks that every raw file is there and matches its recorded checksum.
 
+## If step 1 stops with a checksum message
+
+"Step 1" here is the download script, `scripts/01_download.py`, which the master script runs for you. It compares each file with the checksum recorded when I downloaded it, and stops if they differ. There are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
+
+| The file named in the message | Second try | What it means |
+|---|---|---|
+| `L_….csv` (a BTS lookup table) or `OPM_federal_holidays.html` | Stops again, and "this file" shows the same checksum as before | **The publisher has updated the page.** You can accept the new version, as below |
+| Any file | Passes, or "this file" shows a different checksum each time | **The download was damaged.** Keep the good copy, or try again later. Do not accept it |
+| `On_Time_….zip` or `.csv` | Stops again with the same checksum | BTS may have revised the flight data. **Do not accept it** if you want the results in this repository: they come from the recorded version |
+| `T_T100D_….zip` | Stops again | The file is incomplete or revised. Follow step 4 above. The option below does not apply to it |
+
+If the message says the file is in `data/raw`, move that file out of the folder before the second try. Otherwise the script checks the same copy again.
+
+**To accept one updated lookup file, after checking it:**
+
+1. Save the new file into `data/raw/` under the exact name in the message. The script does not keep a file it has rejected. The addresses are in [documentation/data_provenance.md](documentation/data_provenance.md). For the OPM page, use your browser's "Save as" with "HTML only".
+2. Open it and check that it is what it should be: a lookup table has two columns, `Code` and `Description`, and the OPM page shows the 2025 holidays.
+3. Record its checksum. This changes that one entry and nothing else:
+
+   ```
+   python3 scripts/01_download.py --replace-checksum "L_AIRPORT.csv"
+   ```
+
+4. Run the master script again.
+
+In step 5, `git status` will then list `documentation/data_provenance.md`, and perhaps `documentation/data_audit.md`, which uses the lookup tables. The processed data, the tables and the figures do not use these files, so they should still match.
+
 ## Scripts
 
 | Script | What it does | Reads | Writes |
@@ -147,4 +176,4 @@ presentation/        slides and the link to the recording (placeholder)
 
 ## AI use
 
-[YOUR OWN WORDS]
+[YOUR STATEMENT]
