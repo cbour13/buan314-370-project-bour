@@ -10,18 +10,16 @@ Writes each figure to output/figures/ as PNG and PDF:
   correlation matrix of 10 numeric variables, at slide size (13.33 x 7.5 in)
   and at report size (6.5 in wide). Rows carry the short labels from
   figure_style.py.
-- q03_gap_by_hour_of_day: the mean pax_gap for each hour of the day, with a
-  line from the 10th to the 90th percentile (report size, 6.5 in wide).
+- q03_gap_by_hour_of_day: the mean pax_gap for each hour of the day, with the
+  mean printed on the six bars the title names (report size, 6.5 in wide).
 
 Each figure has the analyst's finding as its title and a short note with the
-source and the number of rows. Percentiles use linear interpolation, the same
-method as PERCENTILE.INC in Excel and in the tables. Before drawing, the script
+source and the number of rows. Before drawing, the script
 checks the group sizes and the numbers quoted in the titles against the data;
 if one differs, it stops and saves nothing.
 """
 
 import importlib
-import math
 import sys
 from pathlib import Path
 
@@ -31,7 +29,6 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/
 import figure_style as fs  # noqa: E402  the project's figure style and colours
 import matplotlib.pyplot as plt  # noqa: E402  (after figure_style, which selects the file-only backend)
-from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from matplotlib.ticker import FuncFormatter, MultipleLocator  # noqa: E402
 from matplotlib.transforms import blended_transform_factory, offset_copy  # noqa: E402
@@ -43,9 +40,12 @@ SOURCE = "Source: BTS on-time and T-100 data, 2025."
 TITLE = {  # the analyst's findings, word for word
     "correlation_heatmap": ("How busy the hour is and what has already departed relate most strongly "
                             "to the passenger gap"),
-    "q03_gap_by_hour_of_day": ("Midnight and 6 a.m. gain about 500 passengers an hour; mid-morning "
-                               "and 11 p.m. come in about 320 short"),
+    "q03_gap_by_hour_of_day": ("Midnight and 6 a.m. gain about 500 passengers an hour; 9 a.m., 11 a.m., "
+                               "2 p.m. and 11 p.m. each come in about 320 short"),
 }
+# The hours the Q3 title names, with their mean pax_gap in output/tables/q03_by_hour_of_day.csv.
+# The script checks these means and prints them, rounded, on these bars only.
+Q3_TITLE_HOURS = {0: 556.68, 6: 472.45, 9: -322.25, 11: -312.91, 14: -317.85, 23: -340.35}
 
 
 def clock(h):
@@ -53,12 +53,17 @@ def clock(h):
     return f"{(h - 1) % 12 + 1} {'a.m.' if h < 12 else 'p.m.'}"
 
 
+def hour_tick(h):
+    """The label under a bar: midnight, noon, or the hour on the 12-hour clock."""
+    return {0: "midnight", 12: "noon"}.get(h, str((h - 1) % 12 + 1))
+
+
 def hour_summary(H):
-    """Hours, mean, 10th and 90th percentile of pax_gap for each hour of the day."""
+    """Hours and mean pax_gap for each hour of the day, the bar colour, and the number printed on the bar."""
     g = H.groupby("hour_of_day").pax_gap
-    S = pd.DataFrame({"hours": g.size(), "mean": g.mean(),
-                      "p10": g.quantile(0.10), "p90": g.quantile(0.90)})
+    S = pd.DataFrame({"hours": g.size(), "mean": g.mean()})
     S["colour"] = [fs.gap_colour(m) for m in S["mean"]]
+    S["printed"] = [fs.minus(m, ",.0f") if h in Q3_TITLE_HOURS else "" for h, m in S["mean"].items()]
     return S
 
 
@@ -67,69 +72,78 @@ def print_hour_summary(S):
     T = pd.DataFrame({
         "Hour (Las Vegas time)": [clock(h) for h in S.index],
         "Hours (n)": S["hours"].to_numpy(),
-        "Mean of pax_gap (bar)": S["mean"].round(2).to_numpy(),
-        "10th percentile (line bottom)": S["p10"].round(2).to_numpy(),
-        "90th percentile (line top)": S["p90"].round(2).to_numpy(),
+        "Mean of pax_gap (bar height)": S["mean"].round(2).to_numpy(),
+        "Printed on the bar": S["printed"].to_numpy(),
         "Bar colour": [names[c] for c in S["colour"]],
     })
     print(T.to_string(index=False))
 
 
 def draw_hour_of_day(S, n):
-    """Q3: mean pax_gap per hour of the day as bars, coloured by sign, with the 10th-90th percentile line."""
+    """Q3: mean pax_gap per hour of the day as bars coloured by sign; the means the title names printed."""
     fs.apply("report")
+    pt = fs.SIZE["report"].text
     w, h = fs.REPORT_WIDTH, 4.4
     fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, TITLE["q03_gap_by_hour_of_day"])
     bottom = fs.note(fig, f"{SOURCE} {n:,} hours, {int(S['hours'].iloc[0]):,} per bar.")
 
-    # Legend under the title: the two bar colours first, then the percentile line
+    # Legend under the title: the two bar colours (grey too, if a mean were exactly 0)
     kinds = [("more", "Mean: more than scheduled"), ("fewer", "Mean: fewer than scheduled"),
              ("zero", "Mean: as scheduled")]
     used = set(S["colour"])
     handles = [Patch(facecolor=fs.CATEGORY["gap_direction"][k].colour, label=lab)
                for k, lab in kinds if fs.CATEGORY["gap_direction"][k].colour in used]
-    handles.append(Line2D([], [], color=fs.TEXT, linewidth=1.0, label="10th to 90th percentile"))
     pad = 0.1 / h
     leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(fs.MARGIN / w, top - pad),
                      ncol=len(handles), borderaxespad=0, borderpad=0, handlelength=1.1,
                      handleheight=0.8, handletextpad=0.4, columnspacing=1.4)
     leg_bottom = fs.edges(fig, leg)[0]
 
-    # Axis label of pax_gap, read across, above the plot (codebook label; its unit is in the label)
-    ylab = fig.text(fs.MARGIN / w, leg_bottom - pad, ex.LABEL["pax_gap"], ha="left", va="top",
-                    fontsize=fs.SIZE["report"].label)
+    # Label of the vertical axis, read across, above the plot
+    ylab = fig.text(fs.MARGIN / w, leg_bottom - pad, "Passenger gap (estimated passengers per hour)",
+                    ha="left", va="top", fontsize=fs.SIZE["report"].label)
     ax_top = fs.edges(fig, ylab)[0] - 0.08 / h
     ax_bottom = bottom + 0.68 / h
-    left, right = fs.MARGIN + 0.48, w - fs.MARGIN
+    left, right = fs.MARGIN + 0.4, w - fs.MARGIN
     ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
 
     x = S.index.to_numpy()
     ax.bar(x, S["mean"], width=0.7, color=S["colour"], zorder=2)
-    ax.vlines(x, S["p10"], S["p90"], color=fs.TEXT, linewidth=1.0, zorder=3)
     ax.axhline(0, color=fs.TEXT_SECONDARY, linewidth=0.8, zorder=2.5)
+    for hour, m in S["mean"].items():  # the means the title names, above or below their bar
+        if S.loc[hour, "printed"]:
+            ax.annotate(S.loc[hour, "printed"], (hour, m), xytext=(0, 2 if m > 0 else -2),
+                        textcoords="offset points", ha="center", va="bottom" if m > 0 else "top",
+                        fontsize=pt, color=fs.TEXT)
 
-    step = 500
-    lo = step * math.floor(S["p10"].min() / step)
-    hi = step * math.ceil(S["p90"].max() / step)
-    ax.set_ylim(lo, hi)
-    ax.yaxis.set_major_locator(MultipleLocator(step))
+    # The vertical axis fits the bars, with room for the printed means
+    room = 0.12 * (S["mean"].max() - S["mean"].min())
+    ax.set_ylim(S["mean"].min() - room, S["mean"].max() + room)
+    ax.yaxis.set_major_locator(MultipleLocator(250))
     ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: fs.minus(v, ",.0f")))
-    ax.set_xlim(-0.6, 23.6)
+    ax.set_xlim(-0.5, 23.5)
     ax.spines["bottom"].set_visible(False)
     ax.spines["left"].set_visible(False)
 
-    # Hours as clock times: 12, 1, ... 11 on each bar, and a.m. / p.m. under each half day
+    # Hours as clock times: midnight, 1, ... 11, noon, 1, ... 11, and a.m. / p.m. under each half day.
+    # "midnight" and "noon" are wider than one bar: "midnight" ends at its bar's right edge and runs
+    # into the margin; "noon" moves 1.5 pt right, to sit evenly between "11" and "1".
     ax.set_xticks(x)
-    ax.set_xticklabels([clock(v).split()[0] for v in x])
+    ax.set_xticklabels(["" if v in (0, 12) else hour_tick(v) for v in x])
     base = blended_transform_factory(ax.transData, ax.transAxes)
+    pad = plt.rcParams["xtick.major.pad"]  # the tick labels' distance below the plot, in points
+    for hour, xpos, nudge, align in ((0, 0.35, 0, "right"), (12, 12, 1.5, "center")):
+        ax.text(xpos, 0, hour_tick(hour), ha=align, va="top",
+                transform=offset_copy(base, fig=fig, x=nudge, y=-pad, units="points"))
     for a, b, half in ((-0.35, 11.35, "a.m."), (11.65, 23.35, "p.m.")):
         ax.plot([a, b], [0, 0], transform=offset_copy(base, fig=fig, y=-16, units="points"),
                 color=fs.AXIS, linewidth=0.8, clip_on=False)
         ax.text((a + b) / 2, 0, half, transform=offset_copy(base, fig=fig, y=-19, units="points"),
                 ha="center", va="top")
-    ax.set_xlabel("Hour of the day the row covers (Las Vegas time)", labelpad=19)
+    ax.set_xlabel("Hour of day (Las Vegas time)", labelpad=19)
     fs.save(fig, FIG / "q03_gap_by_hour_of_day")
+    return fig
 
 
 # The heat map at each size: figure size and file name, the room above the matrix
@@ -221,8 +235,7 @@ def main():
     S = hour_summary(H)
     expect("hours of the day", len(S), 24)
     expect("hours behind every bar", sorted(set(S["hours"])), [365])
-    for hour, planned in ((0, 556.68), (6, 472.45), (9, -322.25), (11, -312.91), (14, -317.85),
-                          (23, -340.35)):
+    for hour, planned in Q3_TITLE_HOURS.items():
         expect(f"mean pax_gap at {clock(hour)}, as in q03", round(S.loc[hour, "mean"], 2), planned)
 
     # The correlation matrix, computed as in 05_explore.py
@@ -236,7 +249,7 @@ def main():
     if ex.PROBLEMS:
         sys.exit("STOPPED: " + "; ".join(ex.PROBLEMS) + ". Nothing was saved.")
 
-    print("\nQ3 summary behind the figure (pax_gap = estimated passengers landed minus scheduled):")
+    print("\nQ3 summary behind the figure (pax_gap = estimated passengers landed minus scheduled, per hour):")
     print_hour_summary(S)
     draw_hour_of_day(S, len(H))
     draw_heatmap(C, n_corr, "slide")
