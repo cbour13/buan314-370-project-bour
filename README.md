@@ -174,6 +174,12 @@ presentation/        slides and the link to the recording (placeholder)
 | [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner |
 | [ai_prompt_log/](documentation/ai_prompt_log/) | Full records of prompts 1 to 11: [001](documentation/ai_prompt_log/001_project_setup.md), [002](documentation/ai_prompt_log/002_raw_data_audit.md), [003](documentation/ai_prompt_log/003_prompt_log_folder.md), [004](documentation/ai_prompt_log/004_hourly_table_correlations.md), [005](documentation/ai_prompt_log/005_t100_link_check.md), [006](documentation/ai_prompt_log/006_hourly_passengers_join.md), [007](documentation/ai_prompt_log/007_data_source_scorecard.md), [008](documentation/ai_prompt_log/008_proposal_rescore.md), [009](documentation/ai_prompt_log/009_proposal_edits_stopped.md), [010](documentation/ai_prompt_log/010_git_setup_and_push.md), [011](documentation/ai_prompt_log/011_download_script_and_provenance.md) |
 
-## AI use
+## AI-use statement
 
-[YOUR STATEMENT]
+I used the following  AI tools from Anthropic on this project the Claude chat assistant, and Claude Code in VS Code.
+
+Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including a fresh-copy test of the repository, for which I turned on its ultracode setting. The chat assistant explained the assignment, helped with clarity read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of this report (data, preparation and appendices) from my repository's results. Moreover I used it write better prompts quicker. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTex files.
+
+I chose the topic, the decision-maker and the three problem statements. I made every scope and cleaning decision, including moving the prediction to two hours ahead and counting passengers instead of flights. I wrote my expectations before seeing the results, then wrote the findings, the model interpretation, the recommendations and the limitations. I picked which recommendations to make and which predictors to use.
+
+How I checked it. I did not accept output on trust. Each script printed checks that passed or failed, the hourly table was validated against 12 tests, and the repository reproduced all 79 outputs byte for byte on a fresh copy. I caught errors myself, such as a broken line in one figure, and the AI tools caught errors in each other's work. Every prompt is recorded in the prompt log
