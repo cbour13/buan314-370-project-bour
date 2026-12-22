@@ -1,0 +1,25 @@
+/* figure_colours.css: written by scripts/figure_style.py; do not edit by hand.
+   The HTML report keeps its CSS inside the page: copy this :root block into
+   its <style>. Rerunning figure_style.py rewrites this file. */
+:root {
+  --surface: #ffffff;
+  --text: #191919;
+  --text-secondary: #666666;
+  --grid: #e5e5e5;
+  --axis: #9c9c9c;
+  --font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
+  --font-size-min: 14pt;
+  --gap-fewer: #ef4245;  /* Fewer passengers than scheduled */
+  --gap-more: #338ced;  /* More passengers than scheduled */
+  --cxl-none: #00b894;  /* No cancellation or diversion */
+  --cxl-any: #6a4ce2;  /* At least one cancellation or diversion */
+  --cut-day: #f2a600;  /* 7 to 16 November 2025 (FAA flight-cut days) */
+  --cut-other: #008a17;  /* Other days */
+  --diverging-0: #7d0010;  /* position 0.0000 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+  --diverging-1: #ef4245;  /* position 0.1667 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+  --diverging-2: #ffaaa3;  /* position 0.3333 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+  --diverging-3: #efefef;  /* position 0.5000 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+  --diverging-4: #9dc8f7;  /* position 0.6667 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+  --diverging-5: #338ced;  /* position 0.8333 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+  --diverging-6: #0e3d7e;  /* position 1.0000 on the scale: 0 = most negative, 0.5 = zero, 1 = most positive */
+}

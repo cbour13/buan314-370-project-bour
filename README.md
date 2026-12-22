@@ -38,6 +38,8 @@ Run the numbered scripts from the project folder, in this order:
 4. `python3 scripts/04_validate.py`: checks the processed file against the codebook and the wrangling log
 5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions and the correlation matrix to `output/tables/`, and the correlation heat map to `output/figures/`
 
+`scripts/figure_style.py` is not a step of its own. It holds the project's figure style and the fixed colour of every category and of the diverging scale, and every figure script loads it. Run it directly (`python3 scripts/figure_style.py`) only after changing a colour: it rewrites `output/figures/figure_colours.css`, the same colours for the HTML report, and the sample figure `output/figures/palette_sample.png` and `.pdf`.
+
 One master script in `scripts/` will later run every numbered script in this order, reading from `data/raw/` and writing to `data/processed/` and `output/`.
 
 ## Folder layout

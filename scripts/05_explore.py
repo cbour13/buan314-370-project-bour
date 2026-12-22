@@ -7,7 +7,8 @@ each sub-question to output/tables/ as CSV files whose names start with the
 sub-question number (q01_..., q02_..., ... q12_...). It also writes the
 correlation matrix of the numeric variables, and the pairs with |r| of 0.2
 or more, to output/tables/, and draws the matrix as a heat map in
-output/figures/ (PNG and PDF). No models, nothing written anywhere else.
+output/figures/ (PNG and PDF) in the project figure style, which it loads
+from scripts/figure_style.py. No models, nothing written anywhere else.
 
 Rules followed in every table:
 - "Hours (n)" gives the number of hours behind every mean, median,
@@ -35,17 +36,17 @@ import sys
 import textwrap
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")  # draw to files only; no window
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgb
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/, for figure_style
+import figure_style as fs  # the project's figure style and colours  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402  (after figure_style, which selects the file-only backend)
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "processed" / "las_hourly_2025.csv"
 OUT = ROOT / "output" / "tables"
-FIG = ROOT / "output" / "figures"
+FIG = fs.FIGURES
 SMALL = 30  # groups with fewer hours than this are flagged
 
 # Labels copied from documentation/codebook.md ("Label" column).
@@ -80,15 +81,6 @@ CORR_VARS = ["pax_gap", "any_cxl_div", "scheduled_flights", "est_sched_pax",
              "landed_flights", "est_landed_pax"]
 AFTER_HOUR = {"landed_flights", "est_landed_pax"}  # known only after the hour
 CORR_MIN = 0.2  # pairs listed when |r| is at least this
-
-# Diverging scale centred on 0: red arm for negative r, blue arm for positive r,
-# neutral grey at 0. Blue steps 200/400/700 of the dataviz reference palette; the
-# red steps match them in OKLab lightness (0.82, 0.64, 0.37), so equal |r| looks
-# equally strong on both sides. Blue against red stays apart for red-green
-# colour-vision deficiency, and every cell also prints its value with its sign.
-DIVERGING = [(0.0, "#7d0010"), (1 / 6, "#ef4245"), (2 / 6, "#ffaaa3"), (0.5, "#efefef"),
-             (4 / 6, "#9dc8f7"), (5 / 6, "#338ced"), (1.0, "#0e3d7e")]
-TEXT_DARK, TEXT_LIGHT, TEXT_SECONDARY = "#191919", "#ffffff", "#666666"
 
 
 def head(var):
@@ -290,73 +282,55 @@ def correlation_tables(H):
     return C, n, matrix, pairs
 
 
-def text_colour(rgb):
-    """Dark or white text, whichever contrasts more with the cell colour (WCAG relative luminance)."""
-    def lum(c):
-        lin = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
-        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-    bg = lum(rgb)
-    dark = (bg + 0.05) / (lum(to_rgb(TEXT_DARK)) + 0.05)
-    light = (lum(to_rgb(TEXT_LIGHT)) + 0.05) / (bg + 0.05)
-    return TEXT_DARK if dark >= light else TEXT_LIGHT
-
-
-def minus(x, fmt):
-    """A number with a true minus sign."""
-    return format(x, fmt).replace("-", "\u2212")
-
-
 def draw_heatmap(C, n):
-    """The correlation matrix as a heat map with r printed in every cell; PNG and PDF."""
+    """The correlation matrix as a heat map in the project style, r printed in every cell; PNG and PDF.
+
+    Slide size (13.33 x 7.5 in), text 14 pt or more. Rows carry the codebook labels,
+    numbered; the columns carry the same numbers. No title inside the image (the
+    caption or slide title gives it); the note under the plot travels with it.
+    """
+    fs.apply()
     k = len(CORR_VARS)
-    cmap = LinearSegmentedColormap.from_list("red_grey_blue", DIVERGING)
-    norm = Normalize(vmin=-1, vmax=1)
-    dagger = lambda v: "\u2020 " if v in AFTER_HOUR else ""
-    plt.rcParams.update({"font.size": 9, "axes.unicode_minus": True})
-    fig = plt.figure(figsize=(13, 10.8))
-    ax = fig.add_axes([0.335, 0.205, 0.55, 0.69])
+    cmap, norm = fs.diverging_cmap(), fs.centred_norm(1)
+    dagger = lambda v: "\u2020" if v in AFTER_HOUR else ""
+    fig = plt.figure(figsize=fs.SLIDE)
+    ax = fig.add_axes([0.385, 0.205, 0.41, 0.735])
+    ax.grid(False)
     mesh = ax.pcolormesh(np.arange(k + 1), np.arange(k + 1), C.loc[CORR_VARS, CORR_VARS].to_numpy(),
-                         cmap=cmap, norm=norm, edgecolors="#ffffff", linewidth=2)
+                         cmap=cmap, norm=norm, edgecolors=fs.SURFACE, linewidth=2)
     ax.set_xlim(0, k)
     ax.set_ylim(k, 0)  # first variable at the top
     ax.set_aspect("equal")
     for i, a in enumerate(CORR_VARS):
         for j, b in enumerate(CORR_VARS):
             r = C.loc[a, b]
-            ax.text(j + 0.5, i + 0.5, minus(r, ".2f"), ha="center", va="center", fontsize=10,
-                    color=text_colour(cmap(norm(r))[:3]))
+            ax.text(j + 0.5, i + 0.5, fs.minus(r, ".2f"), ha="center", va="center",
+                    color=fs.text_on(cmap(norm(r))[:3]))
+    ax.xaxis.tick_top()
     ax.set_xticks(np.arange(k) + 0.5)
-    ax.set_xticklabels([f"{dagger(v)}{v}" for v in CORR_VARS], rotation=40, ha="right",
-                       rotation_mode="anchor", color=TEXT_DARK)
+    ax.set_xticklabels([f"{i}{dagger(v)}" for i, v in enumerate(CORR_VARS, 1)])
     ax.set_yticks(np.arange(k) + 0.5)
-    ax.set_yticklabels([textwrap.fill(f"{dagger(v)}{LABEL[v]} ({v})", 46) for v in CORR_VARS],
-                       fontsize=8.5, color=TEXT_DARK)
-    ax.tick_params(length=0)
+    ax.set_yticklabels([textwrap.fill(f"{i}. {dagger(v)}{' ' if dagger(v) else ''}{LABEL[v]} ({v})", 50)
+                        for i, v in enumerate(CORR_VARS, 1)], linespacing=1.05)
     for side in ax.spines.values():
         side.set_visible(False)
     ax.apply_aspect()  # the square matrix's final place, so the colour bar matches its height
     box = ax.get_position()
     cax = fig.add_axes([box.x1 + 0.02, box.y0, 0.016, box.height])
     bar = fig.colorbar(mesh, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
-    bar.ax.set_yticklabels([minus(t, ".1f") for t in (-1, -0.5, 0, 0.5, 1)], color=TEXT_DARK)
+    bar.ax.set_yticklabels([fs.minus(t, ".1f") for t in (-1, -0.5, 0, 0.5, 1)])
     bar.outline.set_visible(False)
-    bar.ax.tick_params(length=0)
-    bar.set_label("Pearson correlation (r)", color=TEXT_DARK)
-    fig.text(0.03, 0.965, "Correlations between the numeric variables, Harry Reid (LAS), every hour of 2025",
-             fontsize=14, weight="bold", color=TEXT_DARK)
-    fig.text(0.03, 0.94, f"Pearson correlation (r) for each pair of variables, over all {n:,} hours "
-             "of data/processed/las_hourly_2025.csv", fontsize=10, color=TEXT_SECONDARY)
-    note = (f"Note. Every cell uses all {n:,} hours; no variable has a missing value. holiday "
-            "(1 = a 2025 federal holiday listed by OPM, 0 = not) and any_cxl_div (1 = any flight "
-            "scheduled in the hour cancelled or diverted, 0 = none) enter as 0 and 1. hour_of_day, "
-            "day_of_week and month are left out because they are categories stored as numbers; "
-            "hour_start, a date-time, is also left out. \u2020 landed_flights and est_landed_pax are "
-            "known only after the hour; pax_gap is est_landed_pax minus est_sched_pax.")
-    fig.text(0.03, 0.025, textwrap.fill(note, 175), fontsize=8.5, color=TEXT_SECONDARY, va="bottom")
-    FIG.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIG / "correlation_heatmap.png", dpi=200, facecolor="#ffffff")
-    fig.savefig(FIG / "correlation_heatmap.pdf", facecolor="#ffffff", metadata={"CreationDate": None})
-    plt.close(fig)
+    bar.set_label("Pearson correlation (r)", size=fs.FONT_SIZE)
+    note = (f"Note. Pearson correlation (r) for each pair of variables, over all {n:,} hours of "
+            "data/processed/las_hourly_2025.csv; no variable has a missing value. Columns are numbered "
+            "as the rows. holiday (1 = a 2025 federal holiday listed by OPM, 0 = not) and any_cxl_div "
+            "(1 = any flight scheduled in the hour cancelled or diverted, 0 = none) enter as 0 and 1. "
+            "hour_of_day, day_of_week and month are left out because they are categories stored as "
+            "numbers; hour_start, a date-time, is also left out. \u2020 landed_flights and est_landed_pax "
+            "are known only after the hour; pax_gap is est_landed_pax minus est_sched_pax.")
+    fig.text(0.012, 0.012, textwrap.fill(note, 150), color=fs.TEXT_SECONDARY, va="bottom",
+             linespacing=1.15)
+    fs.save(fig, FIG / "correlation_heatmap")
 
 
 def main():
