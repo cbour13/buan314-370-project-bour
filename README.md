@@ -37,7 +37,7 @@ Run the numbered scripts from the project folder, in this order:
 3. `python3 scripts/03_build_hourly.py`: builds `data/processed/las_hourly_2025.csv`
 4. `python3 scripts/04_validate.py`: checks the processed file against the codebook and the wrangling log
 5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions and the correlation matrix to `output/tables/`
-6. `python3 scripts/06_figures.py`: draws the figures into `output/figures/` as PNG and PDF: the correlation heat map and the Q3 figure (gap by hour of the day)
+6. `python3 scripts/06_figures.py`: draws the figures into `output/figures/` as PNG and PDF: the correlation heat map at slide size (`correlation_heatmap`) and at the report's 6.5-inch width (`correlation_heatmap_report`), and the Q3 figure (gap by hour of the day)
 
 `scripts/figure_style.py` is not a step of its own. It holds the project's figure style (title and source note inside each figure, report and slide sizes) and the fixed colour of every category and of the diverging scale, and every figure script loads it. Run it directly (`python3 scripts/figure_style.py`) only after changing a colour: it rewrites `output/figures/figure_colours.css`, the same colours for the HTML report, and the sample figure `output/figures/palette_sample.png` and `.pdf`.
 

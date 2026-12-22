@@ -33,6 +33,8 @@ The style
   16 pt, title 20 pt; PNG at 200 dpi. A report figure shown full width on a
   slide is enlarged about 2 times, so its 9 pt text shows at about 18 pt.
 - Text is near-black (TEXT) or grey (TEXT_SECONDARY), never in a data colour.
+- Variables are named in plain words with their short labels (SHORT_LABEL),
+  the same in every figure.
 
 The colours
 - Gap direction and the diverging scale share their two colours: red for
@@ -117,6 +119,29 @@ VARIABLE_TITLE = {
     "flight_cut_day": "Flight-cut day",
 }
 
+# Short labels in plain words, the analyst's wording, used in every figure.
+# Variables known only after the hour carry a dagger; the figure's note says what it means.
+SHORT_LABEL = {
+    "pax_gap": "Passenger gap",
+    "any_cxl_div": "Any cancellation or diversion",
+    "scheduled_flights": "Scheduled flights",
+    "est_sched_pax": "Scheduled passengers",
+    "departed_by_decision": "Flights departed, 2 hours ahead",
+    "overdue_at_decision": "Flights overdue, 2 hours ahead",
+    "projected_shift": "Projected passenger shift",
+    "holiday": "Federal holiday",
+    "landed_flights": "Landed flights",
+    "est_landed_pax": "Landed passengers",
+}
+KNOWN_AFTER = {"landed_flights", "est_landed_pax"}  # known only after the hour
+DAGGER = "\u2020"
+
+
+def short_label(var):
+    """A variable's short label, with the dagger if it is known only after the hour."""
+    return SHORT_LABEL[var] + (f" {DAGGER}" if var in KNOWN_AFTER else "")
+
+
 # Diverging scale: position from 0 (most negative) to 1 (most positive), colour.
 # Blue steps 200/400/700 of the dataviz reference palette; the red steps match
 # them in OKLab lightness (0.82, 0.64, 0.37). The middle steps are RED and BLUE.
@@ -188,6 +213,24 @@ def edges(fig, artist):
     return box.y0 / h, box.y1 / h
 
 
+def text_width(fig, s, **kw):
+    """Width of a line of text in inches, in the given font."""
+    probe = fig.text(0, 0, s, **kw)
+    wide = probe.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
+    probe.remove()
+    return wide
+
+
+def wrap_balanced(fig, text, width, **kw):
+    """Text wider than `width` inches, broken at the space that gives two lines of most equal width."""
+    if text_width(fig, text, **kw) <= width:
+        return text
+    words = text.split(" ")
+    cut = min(range(1, len(words)), key=lambda i: max(text_width(fig, " ".join(words[:i]), **kw),
+                                                      text_width(fig, " ".join(words[i:]), **kw)))
+    return " ".join(words[:cut]) + "\n" + " ".join(words[cut:])
+
+
 def wrap(fig, text, width, **kw):
     """Break text at spaces into lines no wider than `width` inches in the given font.
 
@@ -197,10 +240,7 @@ def wrap(fig, text, width, **kw):
     text = re.sub(r"(\d) ([ap]\.m\.)", "\\1\u00a0\\2", text)  # non-breaking space
 
     def fits(s):
-        probe = fig.text(0, 0, s, **kw)
-        wide = probe.get_window_extent(fig.canvas.get_renderer()).width / fig.dpi
-        probe.remove()
-        return wide <= width
+        return text_width(fig, s, **kw) <= width
 
     if "; " in text and not fits(text):
         first, rest = text.split("; ", 1)

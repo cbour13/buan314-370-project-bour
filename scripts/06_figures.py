@@ -6,8 +6,10 @@ Reads only data/processed/las_hourly_2025.csv. Loads the style and colours
 from scripts/figure_style.py, and the codebook labels and the correlation
 variables from scripts/05_explore.py, so figures and tables use the same ones.
 Writes each figure to output/figures/ as PNG and PDF:
-- correlation_heatmap: the Pearson correlation matrix of 10 numeric
-  variables (slide size, 13.33 x 7.5 in).
+- correlation_heatmap and correlation_heatmap_report: the Pearson
+  correlation matrix of 10 numeric variables, at slide size (13.33 x 7.5 in)
+  and at report size (6.5 in wide). Rows carry the short labels from
+  figure_style.py.
 - q03_gap_by_hour_of_day: the mean pax_gap for each hour of the day, with a
   line from the 10th to the 90th percentile (report size, 6.5 in wide).
 
@@ -130,31 +132,44 @@ def draw_hour_of_day(S, n):
     fs.save(fig, FIG / "q03_gap_by_hour_of_day")
 
 
-def draw_heatmap(C, n):
-    """The correlation matrix as a heat map, r printed in every cell; slide size.
+# The heat map at each size: figure size and file name, the room above the matrix
+# for the column numbers and below it before the note, the colour bar's gap and
+# width, and the widest a row label may be before it breaks in two (all inches).
+HEATMAP = {
+    "slide": dict(figsize=fs.SLIDE, stem="correlation_heatmap", above=0.42, below=0.35,
+                  bar_gap=0.27, bar_width=0.21, label_width=None),
+    "report": dict(figsize=(fs.REPORT_WIDTH, 5.4), stem="correlation_heatmap_report", above=0.3,
+                   below=0.25, bar_gap=0.12, bar_width=0.12, label_width=1.45),
+}
 
-    Rows carry the variable names, numbered; the columns carry the same numbers.
-    The matrix, its labels and the colour bar sit centred across the figure.
+
+def draw_heatmap(C, n, size):
+    """The correlation matrix as a heat map, r printed in every cell, at "slide" or "report" size.
+
+    Rows carry the numbered short labels; the columns carry the same numbers.
+    The matrix is a square as large as the space allows; the matrix, its labels
+    and the colour bar sit centred across the figure.
     """
-    fs.apply("slide")
+    fs.apply(size)
+    spec = HEATMAP[size]
     V, k = ex.CORR_VARS, len(ex.CORR_VARS)
     cmap, norm = fs.diverging_cmap(), fs.centred_norm(1)
-    dagger = lambda v: "\u2020" if v in ex.AFTER_HOUR else ""
-    w, h = fs.SLIDE
-    fig = plt.figure(figsize=fs.SLIDE)
+    pt = fs.SIZE[size].text
+    w, h = spec["figsize"]
+    fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, TITLE["correlation_heatmap"])
-    bottom = fs.note(fig, f"\u2020 Known only after the hour. Left out: hour_of_day, day_of_week and "
+    bottom = fs.note(fig, f"{fs.DAGGER} Known only after the hour. Left out: hour_of_day, day_of_week and "
                           f"month (categories stored as numbers). {SOURCE[:-1]}; OPM 2025 federal "
                           f"holidays. {n:,} hours.")
-    ax_top, ax_bottom = top - 0.42 / h, bottom + 0.35 / h
-    side = (ax_top - ax_bottom) * h  # inches: the matrix is a square as tall as the space allows
-    ax = fig.add_axes([0.3, ax_bottom, side / w, ax_top - ax_bottom])
+    ax_top = top - spec["above"] / h
+    ax_bottom = bottom + spec["below"] / h
+    ax, cax = fig.add_axes([0, 0, 0.1, 0.1]), fig.add_axes([0, 0, 0.1, 0.1])
     ax.grid(False)
     mesh = ax.pcolormesh(np.arange(k + 1), np.arange(k + 1), C.loc[V, V].to_numpy(),
-                         cmap=cmap, norm=norm, edgecolors=fs.SURFACE, linewidth=2)
+                         cmap=cmap, norm=norm, edgecolors=fs.SURFACE, linewidth=2 if size == "slide" else 1.5)
     ax.set_xlim(0, k)
     ax.set_ylim(k, 0)  # first variable at the top
-    ax.set_aspect("equal", anchor="N")
+    ax.set_aspect("equal")
     for i, a in enumerate(V):
         for j, b in enumerate(V):
             r = C.loc[a, b]
@@ -162,27 +177,38 @@ def draw_heatmap(C, n):
                     color=fs.text_on(cmap(norm(r))[:3]))
     ax.xaxis.tick_top()
     ax.set_xticks(np.arange(k) + 0.5)
-    ax.set_xticklabels([f"{i}{dagger(v)}" for i, v in enumerate(V, 1)])
+    ax.set_xticklabels([f"{i}{fs.DAGGER if v in fs.KNOWN_AFTER else ''}" for i, v in enumerate(V, 1)])
     ax.set_yticks(np.arange(k) + 0.5)
-    ax.set_yticklabels([f"{i}. {dagger(v)}{' ' if dagger(v) else ''}{v}" for i, v in enumerate(V, 1)])
+    rows = [f"{i}. {fs.short_label(v)}" for i, v in enumerate(V, 1)]
+    if spec["label_width"]:
+        rows = [fs.wrap_balanced(fig, r, spec["label_width"], fontsize=pt) for r in rows]
+    ax.set_yticklabels(rows, linespacing=1.05)
     for side in ax.spines.values():
         side.set_visible(False)
-    ax.apply_aspect()  # the square matrix's final place, so the colour bar matches its height
-    box = ax.get_position()
-    cax = fig.add_axes([box.x1 + 0.02, box.y0, 0.016, box.height])
     bar = fig.colorbar(mesh, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
     bar.ax.set_yticklabels([fs.minus(t, ".1f") for t in (-1, -0.5, 0, 0.5, 1)])
     bar.outline.set_visible(False)
-    bar.set_label("Pearson correlation (r)", size=fs.SIZE["slide"].text)
-    # Centre the block (row labels, matrix, colour bar and its label) across the figure
-    r = fig.canvas.get_renderer()
-    x0 = min(a.get_tightbbox(r).x0 for a in (ax, cax)) / (w * fig.dpi)
-    x1 = max(a.get_tightbbox(r).x1 for a in (ax, cax)) / (w * fig.dpi)
-    shift = 0.5 - (x0 + x1) / 2
-    for a in (ax, cax):
-        pos = a.get_position()
-        a.set_position([pos.x0 + shift, pos.y0, pos.width, pos.height])
-    fs.save(fig, FIG / "correlation_heatmap")
+    bar.set_label("Pearson correlation (r)", size=pt)
+
+    def place(side, left):  # side and left in inches
+        y0 = ax_top - side / h
+        ax.set_position([left / w, y0, side / w, side / h])
+        cax.set_position([(left + side + spec["bar_gap"]) / w, y0, spec["bar_width"] / w, side / h])
+
+    def extent():  # left and right edge of everything drawn around the matrix, in inches
+        r = fig.canvas.get_renderer()
+        boxes = [a.get_tightbbox(r) for a in (ax, cax)]
+        return min(b.x0 for b in boxes) / fig.dpi, max(b.x1 for b in boxes) / fig.dpi
+
+    side = (ax_top - ax_bottom) * h  # as tall as the space allows ...
+    place(side, w / 2)
+    x0, x1 = extent()
+    side = min(side, side + (w - 2 * fs.MARGIN) - (x1 - x0))  # ... and no wider than the figure allows
+    place(side, w / 2)
+    x0, x1 = extent()
+    place(side, w / 2 + (w / 2 - (x0 + x1) / 2))  # centred
+    fs.save(fig, FIG / spec["stem"])
+    return fig
 
 
 def main():
@@ -202,6 +228,8 @@ def main():
     # The correlation matrix, computed as in 05_explore.py
     C, n_corr, _, _ = ex.correlation_tables(H)
     expect("hours used in the correlation matrix", n_corr, 8760)
+    expect("variables marked as known only after the hour", sorted(fs.KNOWN_AFTER), sorted(ex.AFTER_HOUR))
+    expect("variables with a short label", sorted(fs.SHORT_LABEL), sorted(ex.CORR_VARS))
     expect("r pax_gap with est_sched_pax, as in q07", round(C.loc["pax_gap", "est_sched_pax"], 4), -0.3679)
     expect("r pax_gap with projected_shift, as in q09", round(C.loc["pax_gap", "projected_shift"], 4), 0.4411)
 
@@ -211,9 +239,10 @@ def main():
     print("\nQ3 summary behind the figure (pax_gap = estimated passengers landed minus scheduled):")
     print_hour_summary(S)
     draw_hour_of_day(S, len(H))
-    draw_heatmap(C, n_corr)
-    print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day.png and .pdf, "
-          "correlation_heatmap.png and .pdf")
+    draw_heatmap(C, n_corr, "slide")
+    draw_heatmap(C, n_corr, "report")
+    print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, correlation_heatmap and "
+          "correlation_heatmap_report (each .png and .pdf)")
 
 
 if __name__ == "__main__":
