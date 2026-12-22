@@ -23,6 +23,10 @@ nothing else, and uses no data:
 The style
 - White background; light horizontal gridlines behind the data; no grey plot
   background, no box around the plot, no 3-D effects.
+- No white outlines around points or lines (for points: markeredgewidth=0).
+  Each figure is checked in the saved image itself, enlarged, for marks that
+  hide or break other marks: a line cut short at its dots, a gridline or
+  line through a printed value, text over text.
 - Every figure carries a title inside the image, at the top left, that states
   the analyst's finding in the analyst's words. One short note under the plot
   gives the source and the number of rows. Figures stay sparse: the LaTeX
