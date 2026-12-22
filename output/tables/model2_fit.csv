@@ -1,0 +1,20 @@
+Measure,Value,Share of the rows used,Unit
+Rows in the processed data,8760,,hours
+Rows left out for missing values,0,,hours
+Missing values in any_cxl_div,0,,hours
+Missing values in overdue_at_decision,0,,hours
+Missing values in scheduled_flights,0,,hours
+Missing values in hour_of_day,0,,hours
+Rows used,8760,,hours
+"Estimates (starting value, 2 numeric, 23 hours)",26,,estimates
+R-squared,0.1399,,"share of the variation, 0 to 1"
+Smallest predicted probability,-0.0041,,probability
+Largest predicted probability,1.4772,,probability
+Predictions below 0,728,8.31%,hours
+Predictions above 1,7,0.08%,hours
+Predictions below 0 or above 1,735,8.39%,hours
+Predictions of exactly 0 (not counted as below 0),365,4.17%,hours
+Hours with a cancellation or diversion,1113,12.71%,hours
+Average predicted probability,0.127055,12.71%,probability
+"Classified correctly, Model 2 (yes at 0.5 or more)",7676,87.63%,hours
+"Classified correctly, always guessing ""no""",7647,87.29%,hours

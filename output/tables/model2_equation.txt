@@ -1,0 +1,30 @@
+Predicted probability of a cancellation or diversion (0 to 1 scale) =
+      0.068869
+    + 0.073796 × Flights overdue, 2 hours ahead
+    + 0.000668 × Scheduled flights
+    + the amount for the hour of day:
+
+        midnight  − 0.015756
+        1 a.m.    − 0.066833
+        2 a.m.    − 0.068873
+        3 a.m.    − 0.068877
+        4 a.m.    − 0.068869
+        5 a.m.    − 0.056252
+        6 a.m.    − 0.030504
+        7 a.m.    + 0.002747
+        8 a.m.    + 0.011585
+        9 a.m.    + 0.061436
+        10 a.m.   + 0.013400
+        11 a.m.   + 0.032496
+        noon      0 (comparison hour)
+        1 p.m.    − 0.065683
+        2 p.m.    − 0.004349
+        3 p.m.    − 0.020482
+        4 p.m.    − 0.040072
+        5 p.m.    − 0.078330
+        6 p.m.    − 0.016404
+        7 p.m.    − 0.026088
+        8 p.m.    − 0.025162
+        9 p.m.    − 0.020503
+        10 p.m.   + 0.011533
+        11 p.m.   − 0.044935
