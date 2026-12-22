@@ -33,6 +33,8 @@ The style
   16 pt, title 20 pt; PNG at 200 dpi. A report figure shown full width on a
   slide is enlarged about 2 times, so its 9 pt text shows at about 18 pt.
 - Text is near-black (TEXT) or grey (TEXT_SECONDARY), never in a data colour.
+- Numbers printed on bars or in cells are 85% of the text size (VALUE_SCALE):
+  7.65 pt on a report figure, below the 9 pt of other text; the analyst's choice.
 - Variables are named in plain words with their short labels (SHORT_LABEL),
   the same in every figure.
 
@@ -86,6 +88,7 @@ SIZE = {"report": Size(text=9, label=10, title=12, dpi=300),
         "slide": Size(text=14, label=16, title=20, dpi=200)}
 FONT_SIZE = SIZE["slide"].text  # the smallest text on a slide-size figure
 MARGIN = 0.15         # inches between the image edge and the title or note
+VALUE_SCALE = 0.85    # numbers printed on bars or in cells, as a share of the text size
 FONTS = ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"]  # first one installed is used
 
 # The six category colours (dataviz reference palette steps), and the neutral grey
@@ -231,21 +234,23 @@ def wrap_balanced(fig, text, width, **kw):
     return " ".join(words[:cut]) + "\n" + " ".join(words[cut:])
 
 
-def wrap(fig, text, width, **kw):
+def wrap(fig, text, width, breaks=("; ",), **kw):
     """Break text at spaces into lines no wider than `width` inches in the given font.
 
-    A clock time such as "11 p.m." is never split. Text with a semicolon that
-    needs two lines breaks after the semicolon when both halves fit on a line.
+    A clock time such as "11 p.m." is never split. Text that needs two lines
+    breaks after the first of `breaks` it holds (a semicolon; titles also try
+    the first comma) when both halves fit on a line.
     """
     text = re.sub(r"(\d) ([ap]\.m\.)", "\\1\u00a0\\2", text)  # non-breaking space
 
     def fits(s):
         return text_width(fig, s, **kw) <= width
 
-    if "; " in text and not fits(text):
-        first, rest = text.split("; ", 1)
-        if fits(first + ";") and fits(rest):
-            return f"{first};\n{rest}"
+    for sep in breaks:
+        if sep in text and not fits(text):
+            first, rest = text.split(sep, 1)
+            if fits(first + sep[0]) and fits(rest):
+                return f"{first}{sep[0]}\n{rest}"
     lines, line = [], ""
     for word in text.split(" "):
         trial = f"{line} {word}".strip()
@@ -261,15 +266,17 @@ def title(fig, text):
     """The finding, at the top left inside the image. Returns its bottom edge (figure fraction)."""
     w, h = fig.get_size_inches()
     kw = dict(fontsize=_size.title, weight="bold")
-    t = fig.text(MARGIN / w, 1 - MARGIN / h, wrap(fig, text, w - 2 * MARGIN, **kw),
+    t = fig.text(MARGIN / w, 1 - MARGIN / h, wrap(fig, text, w - 2 * MARGIN, breaks=("; ", ", "), **kw),
                  ha="left", va="top", color=TEXT, linespacing=1.15, **kw)
     return edges(fig, t)[0]
 
 
 def note(fig, text):
-    """Source and number of rows, at the bottom left inside the image. Returns its top edge (figure fraction)."""
+    """Source and number of rows, at the bottom left inside the image; a newline starts a new line.
+    Returns its top edge (figure fraction)."""
     w, h = fig.get_size_inches()
-    t = fig.text(MARGIN / w, MARGIN / h, wrap(fig, text, w - 2 * MARGIN, fontsize=_size.text),
+    lines = "\n".join(wrap(fig, part, w - 2 * MARGIN, fontsize=_size.text) for part in text.split("\n"))
+    t = fig.text(MARGIN / w, MARGIN / h, lines,
                  ha="left", va="bottom", fontsize=_size.text, color=TEXT_SECONDARY, linespacing=1.15)
     return edges(fig, t)[1]
 

@@ -12,6 +12,10 @@ Writes each figure to output/figures/ as PNG and PDF:
   figure_style.py.
 - q03_gap_by_hour_of_day: the mean pax_gap for each hour of the day, with the
   mean printed on the six bars the title names (report size, 6.5 in wide).
+- q05_week_168: two heat maps of the 168 hours of the week (day by hour of
+  day) sharing one diverging colour scale: the median pax_gap of each slot
+  and its 10th percentile, with the values printed in the four slots the
+  title's finding names (report size, 6.5 in wide).
 
 Each figure has the analyst's finding as its title and a short note with the
 source and the number of rows. Before drawing, the script
@@ -20,6 +24,7 @@ if one differs, it stops and saves nothing.
 """
 
 import importlib
+import math
 import sys
 from pathlib import Path
 
@@ -43,6 +48,16 @@ TITLE = {  # the analyst's findings, word for word
     "q03_gap_by_hour_of_day": ("Midnight and 6 a.m. gain about 500 passengers an hour; 9 a.m., 11 a.m., "
                                "2 p.m. and 11 p.m. each come in about 320 short"),
 }
+TITLE["q05_week_168"] = ("Sunday and Monday late evenings fall furthest short of the timetable, "
+                         "and a bad night is several times worse")
+# The four slots (day_of_week, hour_of_day) the Q5 finding names, with their median and 10th
+# percentile of pax_gap in output/tables/q05_week_168.csv. Checked, and printed in both panels.
+Q5_FINDING_SLOTS = {(1, 23): (-726.28, -1272.24), (7, 21): (-665.39, -1452.29),
+                    (7, 23): (-529.70, -1164.96), (5, 21): (-147.60, -1190.96)}
+DAY_SHORT = {1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat", 7: "Sun"}  # codebook: 1 = Monday
+DAY_NAME = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday",
+            7: "Sunday"}
+
 # The hours the Q3 title names, with their mean pax_gap in output/tables/q03_by_hour_of_day.csv.
 # The script checks these means and prints them, rounded, on these bars only.
 Q3_TITLE_HOURS = {0: 556.68, 6: 472.45, 9: -322.25, 11: -312.91, 14: -317.85, 23: -340.35}
@@ -56,6 +71,26 @@ def clock(h):
 def hour_tick(h):
     """The label under a bar: midnight, noon, or the hour on the 12-hour clock."""
     return {0: "midnight", 12: "noon"}.get(h, str((h - 1) % 12 + 1))
+
+
+def clock_word(h):
+    """Clock time in words: midnight, 1 a.m., ... 11 a.m., noon, 1 p.m., ... 11 p.m."""
+    return {0: "midnight", 12: "noon"}.get(h, clock(h))
+
+
+def week_summary(H):
+    """Hours, median and 10th percentile of pax_gap for each of the 168 (day, hour) slots."""
+    g = H.groupby(["day_of_week", "hour_of_day"]).pax_gap
+    return pd.DataFrame({"hours": g.size(), "median": g.median(), "p10": g.quantile(0.10)})
+
+
+def print_week_summary(W):
+    rows = [{"Slot": f"{DAY_NAME[d]} {clock_word(hh)}", "Hours (n)": int(W.loc[(d, hh), "hours"]),
+             "Median (left panel)": round(W.loc[(d, hh), "median"], 2),
+             "Printed left": fs.minus(W.loc[(d, hh), "median"], ",.0f"),
+             "10th percentile (right panel)": round(W.loc[(d, hh), "p10"], 2),
+             "Printed right": fs.minus(W.loc[(d, hh), "p10"], ",.0f")} for d, hh in Q5_FINDING_SLOTS]
+    print(pd.DataFrame(rows).to_string(index=False))
 
 
 def hour_summary(H):
@@ -115,7 +150,7 @@ def draw_hour_of_day(S, n):
         if S.loc[hour, "printed"]:
             ax.annotate(S.loc[hour, "printed"], (hour, m), xytext=(0, 2 if m > 0 else -2),
                         textcoords="offset points", ha="center", va="bottom" if m > 0 else "top",
-                        fontsize=pt, color=fs.TEXT)
+                        fontsize=pt * fs.VALUE_SCALE, color=fs.TEXT)
 
     # The vertical axis fits the bars, with room for the printed means
     room = 0.12 * (S["mean"].max() - S["mean"].min())
@@ -143,6 +178,70 @@ def draw_hour_of_day(S, n):
                 ha="center", va="top")
     ax.set_xlabel("Hour of day (Las Vegas time)", labelpad=19)
     fs.save(fig, FIG / "q03_gap_by_hour_of_day")
+    return fig
+
+
+def week_limit(W):
+    """The shared colour scale runs from -limit to +limit: the largest absolute value, rounded up to 100."""
+    return 100 * math.ceil(max(W["median"].abs().max(), W["p10"].abs().max()) / 100)
+
+
+def draw_week(W, n):
+    """Q5: median and 10th percentile of pax_gap for the 168 slots of the week, two panels, one colour scale."""
+    fs.apply("report")
+    pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
+    w, h = fs.REPORT_WIDTH, 7.0
+    fig = plt.figure(figsize=(w, h))
+    top = fs.title(fig, TITLE["q05_week_168"]) * h  # inches from the bottom
+    bottom = fs.note(fig, f"{SOURCE} {n:,} hours; 52 per slot, 53 on Wednesdays.\n"
+                          "Each bad-night value rests on about five hours.") * h
+    limit = week_limit(W)
+    cmap, norm = fs.diverging_cmap(), fs.centred_norm(limit)
+
+    # Places, in inches: hour labels and their axis label on the left, two panels, colour bar under them
+    left, gap, right = fs.MARGIN + 0.85, 0.15, w - fs.MARGIN
+    pw = (right - left - gap) / 2
+    bar_y, bar_h = bottom + 0.5, 0.11
+    p_bottom, p_top = bar_y + bar_h + 0.22, top - 0.5
+    axes = []
+    for k, (col, name) in enumerate((("median", "A typical night (median)"),
+                                      ("p10", "A bad night (10th percentile)"))):
+        ax = fig.add_axes([(left + k * (pw + gap)) / w, p_bottom / h, pw / w, (p_top - p_bottom) / h])
+        grid = W[col].unstack("day_of_week").loc[list(range(24)), list(range(1, 8))].to_numpy()
+        mesh = ax.pcolormesh(np.arange(8), np.arange(25), grid, cmap=cmap, norm=norm,
+                             edgecolors=fs.SURFACE, linewidth=0.6)
+        ax.set_xlim(0, 7)
+        ax.set_ylim(24, 0)  # midnight at the top
+        ax.grid(False)
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.xaxis.tick_top()
+        ax.set_xticks(np.arange(7) + 0.5)
+        ax.set_xticklabels([DAY_SHORT[d] for d in range(1, 8)])
+        ax.set_yticks(np.arange(24) + 0.5)
+        ax.set_yticklabels([clock_word(hh) for hh in range(24)] if k == 0 else [])
+        ax.set_title(name, fontsize=lab, pad=17)
+        for (d, hh) in Q5_FINDING_SLOTS:  # the four slots the finding names: value printed
+            v = W.loc[(d, hh), col]
+            ax.text(d - 0.5, hh + 0.5, fs.minus(v, ",.0f"), ha="center", va="center",
+                    fontsize=pt * fs.VALUE_SCALE, color=fs.text_on(cmap(norm(v))[:3]))
+        axes.append(ax)
+
+    # Axis labels: hours down the left, days in the corner above the hour labels
+    fig.text(fs.MARGIN / w, (p_bottom + p_top) / 2 / h, "Hour of day (Las Vegas time)", rotation=90,
+             ha="left", va="center", fontsize=lab)
+    day_row = fs.edges(fig, axes[0].get_xticklabels()[0])
+    fig.text((left - 0.05) / w, sum(day_row) / 2, "Day of week", ha="right", va="center", fontsize=pt)
+
+    # One colour bar for both panels, centred under them
+    cw = 0.6 * (right - left)
+    cax = fig.add_axes([(left + right - cw) / 2 / w, bar_y / h, cw / w, bar_h / h])
+    ticks = list(range(-(limit // 500) * 500, limit + 1, 500))  # multiples of 500, 0 included
+    bar = fig.colorbar(mesh, cax=cax, orientation="horizontal", ticks=ticks)
+    bar.ax.set_xticklabels([fs.minus(t, ",.0f") for t in ticks])
+    bar.outline.set_visible(False)
+    bar.set_label("Passenger gap (estimated passengers per hour)", size=pt)
+    fs.save(fig, FIG / "q05_week_168")
     return fig
 
 
@@ -238,6 +337,16 @@ def main():
     for hour, planned in Q3_TITLE_HOURS.items():
         expect(f"mean pax_gap at {clock(hour)}, as in q03", round(S.loc[hour, "mean"], 2), planned)
 
+    # Q5: the 168 slots of the week
+    W = week_summary(H)
+    expect("slots of the week", len(W), 168)
+    expect("hours per slot, Wednesdays", sorted(set(W.loc[3, "hours"])), [53])
+    expect("hours per slot, other days", sorted(set(W.drop(index=3, level="day_of_week")["hours"])), [52])
+    expect("hours in all slots", int(W["hours"].sum()), 8760)
+    for (d, hh), (med, p10) in Q5_FINDING_SLOTS.items():
+        expect(f"median and 10th percentile, {DAY_NAME[d]} {clock_word(hh)}, as in q05",
+               (round(W.loc[(d, hh), "median"], 2), round(W.loc[(d, hh), "p10"], 2)), (med, p10))
+
     # The correlation matrix, computed as in 05_explore.py
     C, n_corr, _, _ = ex.correlation_tables(H)
     expect("hours used in the correlation matrix", n_corr, 8760)
@@ -252,10 +361,14 @@ def main():
     print("\nQ3 summary behind the figure (pax_gap = estimated passengers landed minus scheduled, per hour):")
     print_hour_summary(S)
     draw_hour_of_day(S, len(H))
+    print("\nQ5 named slots behind the figure (pax_gap, estimated passengers per hour):")
+    print_week_summary(W)
+    print(f"Shared colour scale: {fs.minus(-week_limit(W), ',.0f')} to {week_limit(W):,}")
+    draw_week(W, len(H))
     draw_heatmap(C, n_corr, "slide")
     draw_heatmap(C, n_corr, "report")
-    print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, correlation_heatmap and "
-          "correlation_heatmap_report (each .png and .pdf)")
+    print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, q05_week_168, correlation_heatmap "
+          "and correlation_heatmap_report (each .png and .pdf)")
 
 
 if __name__ == "__main__":
