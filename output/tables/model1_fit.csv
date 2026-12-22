@@ -1,0 +1,13 @@
+Measure,Value,Unit
+Rows in the processed data,8760,hours
+Rows left out for missing values,0,hours
+Missing values in pax_gap,0,hours
+Missing values in projected_shift,0,hours
+Missing values in scheduled_flights,0,hours
+Missing values in overdue_at_decision,0,hours
+Missing values in hour_of_day,0,hours
+Rows used,8760,hours
+"Estimates (starting value, 3 numeric, 23 hours)",27,estimates
+R-squared,0.4263,"share of the variation, 0 to 1"
+"Root mean squared error, Model 1",456.33,estimated passengers
+"Root mean squared error, timetable (gap of 0 every hour)",602.86,estimated passengers

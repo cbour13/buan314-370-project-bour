@@ -1,0 +1,31 @@
+Passenger gap (estimated passengers per hour) =
+      611.39
+    + 0.7047 × Projected passenger shift
+    − 23.5229 × Scheduled flights
+    − 86.4100 × Flights overdue, 2 hours ahead
+    + the amount for the hour of day:
+
+        midnight  − 236.12
+        1 a.m.    − 474.59
+        2 a.m.    − 574.79
+        3 a.m.    − 601.58
+        4 a.m.    − 466.79
+        5 a.m.    − 675.81
+        6 a.m.    + 144.98
+        7 a.m.    + 109.28
+        8 a.m.    + 83.35
+        9 a.m.    + 25.88
+        10 a.m.   − 61.79
+        11 a.m.   − 146.94
+        noon      0 (comparison hour)
+        1 p.m.    + 50.34
+        2 p.m.    − 164.10
+        3 p.m.    + 47.42
+        4 p.m.    − 98.15
+        5 p.m.    + 18.40
+        6 p.m.    + 93.18
+        7 p.m.    + 101.36
+        8 p.m.    + 26.18
+        9 p.m.    + 108.17
+        10 p.m.   + 11.80
+        11 p.m.   − 324.75

@@ -1,0 +1,29 @@
+Term,Variable,Rows behind it (n),Estimate,Standard error,t value,p value,"95% interval, low","95% interval, high"
+"Starting value (noon, with the three numeric predictors at 0)",,8760,611.3901,34.8978,17.52,<0.0001,542.9823,679.7979
+Projected passenger shift,projected_shift,8760,0.7047,0.0149,47.34,<0.0001,0.6755,0.7339
+Scheduled flights,scheduled_flights,8760,-23.5229,0.9194,-25.58,<0.0001,-25.3252,-21.7206
+"Flights overdue, 2 hours ahead",overdue_at_decision,8760,-86.41,4.0418,-21.38,<0.0001,-94.3329,-78.4872
+Hour of day: midnight,hour_of_day,365,-236.1219,39.4864,-5.98,<0.0001,-313.5245,-158.7192
+Hour of day: 1 a.m.,hour_of_day,365,-474.5936,41.8908,-11.33,<0.0001,-556.7094,-392.4778
+Hour of day: 2 a.m.,hour_of_day,365,-574.791,42.1458,-13.64,<0.0001,-657.4068,-492.1752
+Hour of day: 3 a.m.,hour_of_day,365,-601.5786,42.2595,-14.24,<0.0001,-684.4171,-518.74
+Hour of day: 4 a.m.,hour_of_day,365,-466.7864,42.1095,-11.09,<0.0001,-549.3308,-384.2419
+Hour of day: 5 a.m.,hour_of_day,365,-675.8144,41.106,-16.44,<0.0001,-756.3919,-595.237
+Hour of day: 6 a.m.,hour_of_day,365,144.9807,36.9614,3.92,<0.0001,72.5276,217.4338
+Hour of day: 7 a.m.,hour_of_day,365,109.2754,34.0311,3.21,0.0013,42.5664,175.9843
+Hour of day: 8 a.m.,hour_of_day,365,83.3543,33.9374,2.46,0.0141,16.829,149.8795
+Hour of day: 9 a.m.,hour_of_day,365,25.8779,34.3798,0.75,0.4516,-41.5147,93.2705
+Hour of day: 10 a.m.,hour_of_day,365,-61.7948,33.8701,-1.82,0.0681,-128.1882,4.5987
+Hour of day: 11 a.m.,hour_of_day,365,-146.9385,33.9199,-4.33,<0.0001,-213.4296,-80.4475
+Hour of day: noon (comparison hour),hour_of_day,365,0.0,,,,,
+Hour of day: 1 p.m.,hour_of_day,365,50.3381,34.1154,1.48,0.1401,-16.536,117.2122
+Hour of day: 2 p.m.,hour_of_day,365,-164.0969,33.8856,-4.84,<0.0001,-230.5206,-97.6731
+Hour of day: 3 p.m.,hour_of_day,365,47.4153,34.1664,1.39,0.1652,-19.5589,114.3896
+Hour of day: 4 p.m.,hour_of_day,365,-98.1505,33.9321,-2.89,0.0038,-164.6654,-31.6357
+Hour of day: 5 p.m.,hour_of_day,365,18.3981,34.0373,0.54,0.5888,-48.323,85.1191
+Hour of day: 6 p.m.,hour_of_day,365,93.1789,33.9332,2.75,0.0060,26.6619,159.6959
+Hour of day: 7 p.m.,hour_of_day,365,101.3563,33.9673,2.98,0.0029,34.7724,167.9402
+Hour of day: 8 p.m.,hour_of_day,365,26.1758,34.2716,0.76,0.4450,-41.0046,93.3562
+Hour of day: 9 p.m.,hour_of_day,365,108.17,34.2178,3.16,0.0016,41.0951,175.2449
+Hour of day: 10 p.m.,hour_of_day,365,11.7986,34.1897,0.35,0.7300,-55.2213,78.8185
+Hour of day: 11 p.m.,hour_of_day,365,-324.7539,34.6716,-9.37,<0.0001,-392.7185,-256.7893
