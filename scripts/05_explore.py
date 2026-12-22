@@ -6,9 +6,9 @@ Reads only data/processed/las_hourly_2025.csv. Writes the tables that answer
 each sub-question to output/tables/ as CSV files whose names start with the
 sub-question number (q01_..., q02_..., ... q12_...). It also writes the
 correlation matrix of the numeric variables, and the pairs with |r| of 0.2
-or more, to output/tables/, and draws the matrix as a heat map in
-output/figures/ (PNG and PDF) in the project figure style, which it loads
-from scripts/figure_style.py. No models, nothing written anywhere else.
+or more, to output/tables/. The figures, the heat map of that matrix
+included, are drawn by scripts/06_figures.py, which takes its labels from
+this script. No models, nothing written anywhere else.
 
 Rules followed in every table:
 - "Hours (n)" gives the number of hours behind every mean, median,
@@ -23,8 +23,8 @@ Rules followed in every table:
 - Passenger figures are rounded to 2 decimals, percentages to 1, and
   correlations to 4.
 - landed_flights and est_landed_pax are not used, other than through pax_gap
-  itself and in the correlation matrix, where the figure note marks them as
-  known only after the hour.
+  itself and in the correlation matrix, where a column marks them as known
+  only after the hour.
 
 Before saving, the script checks its group sizes against the counts already
 documented in the codebook, the wrangling log and the EDA plan. If one
@@ -33,20 +33,13 @@ differs, it stops and saves nothing.
 
 import datetime
 import sys
-import textwrap
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/, for figure_style
-import figure_style as fs  # the project's figure style and colours  # noqa: E402
-import matplotlib.pyplot as plt  # noqa: E402  (after figure_style, which selects the file-only backend)
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "processed" / "las_hourly_2025.csv"
 OUT = ROOT / "output" / "tables"
-FIG = fs.FIGURES
 SMALL = 30  # groups with fewer hours than this are flagged
 
 # Labels copied from documentation/codebook.md ("Label" column).
@@ -282,57 +275,6 @@ def correlation_tables(H):
     return C, n, matrix, pairs
 
 
-def draw_heatmap(C, n):
-    """The correlation matrix as a heat map in the project style, r printed in every cell; PNG and PDF.
-
-    Slide size (13.33 x 7.5 in), text 14 pt or more. Rows carry the codebook labels,
-    numbered; the columns carry the same numbers. No title inside the image (the
-    caption or slide title gives it); the note under the plot travels with it.
-    """
-    fs.apply()
-    k = len(CORR_VARS)
-    cmap, norm = fs.diverging_cmap(), fs.centred_norm(1)
-    dagger = lambda v: "\u2020" if v in AFTER_HOUR else ""
-    fig = plt.figure(figsize=fs.SLIDE)
-    ax = fig.add_axes([0.385, 0.205, 0.41, 0.735])
-    ax.grid(False)
-    mesh = ax.pcolormesh(np.arange(k + 1), np.arange(k + 1), C.loc[CORR_VARS, CORR_VARS].to_numpy(),
-                         cmap=cmap, norm=norm, edgecolors=fs.SURFACE, linewidth=2)
-    ax.set_xlim(0, k)
-    ax.set_ylim(k, 0)  # first variable at the top
-    ax.set_aspect("equal")
-    for i, a in enumerate(CORR_VARS):
-        for j, b in enumerate(CORR_VARS):
-            r = C.loc[a, b]
-            ax.text(j + 0.5, i + 0.5, fs.minus(r, ".2f"), ha="center", va="center",
-                    color=fs.text_on(cmap(norm(r))[:3]))
-    ax.xaxis.tick_top()
-    ax.set_xticks(np.arange(k) + 0.5)
-    ax.set_xticklabels([f"{i}{dagger(v)}" for i, v in enumerate(CORR_VARS, 1)])
-    ax.set_yticks(np.arange(k) + 0.5)
-    ax.set_yticklabels([textwrap.fill(f"{i}. {dagger(v)}{' ' if dagger(v) else ''}{LABEL[v]} ({v})", 50)
-                        for i, v in enumerate(CORR_VARS, 1)], linespacing=1.05)
-    for side in ax.spines.values():
-        side.set_visible(False)
-    ax.apply_aspect()  # the square matrix's final place, so the colour bar matches its height
-    box = ax.get_position()
-    cax = fig.add_axes([box.x1 + 0.02, box.y0, 0.016, box.height])
-    bar = fig.colorbar(mesh, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
-    bar.ax.set_yticklabels([fs.minus(t, ".1f") for t in (-1, -0.5, 0, 0.5, 1)])
-    bar.outline.set_visible(False)
-    bar.set_label("Pearson correlation (r)", size=fs.FONT_SIZE)
-    note = (f"Note. Pearson correlation (r) for each pair of variables, over all {n:,} hours of "
-            "data/processed/las_hourly_2025.csv; no variable has a missing value. Columns are numbered "
-            "as the rows. holiday (1 = a 2025 federal holiday listed by OPM, 0 = not) and any_cxl_div "
-            "(1 = any flight scheduled in the hour cancelled or diverted, 0 = none) enter as 0 and 1. "
-            "hour_of_day, day_of_week and month are left out because they are categories stored as "
-            "numbers; hour_start, a date-time, is also left out. \u2020 landed_flights and est_landed_pax "
-            "are known only after the hour; pax_gap is est_landed_pax minus est_sched_pax.")
-    fig.text(0.012, 0.012, textwrap.fill(note, 150), color=fs.TEXT_SECONDARY, va="bottom",
-             linespacing=1.15)
-    fs.save(fig, FIG / "correlation_heatmap")
-
-
 def main():
     print(f"Reading {DATA.relative_to(ROOT)}")
     H = pd.read_csv(DATA, float_precision="round_trip")
@@ -468,8 +410,6 @@ def main():
         flagged = int((T[name][FLAG] == "yes").sum()) if FLAG in T[name] else 0
         print(f"  {name}.csv  {len(T[name])} rows, {flagged} flagged (fewer than 30 hours)")
     print(f"{len(T)} tables written.")
-    draw_heatmap(C, n_corr)
-    print(f"Saved to {FIG.relative_to(ROOT)}/: correlation_heatmap.png, correlation_heatmap.pdf")
     print("No other file was changed.")
 
 

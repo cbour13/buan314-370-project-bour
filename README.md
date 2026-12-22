@@ -36,9 +36,10 @@ Run the numbered scripts from the project folder, in this order:
 2. `python3 scripts/02_audit.py`: writes the data audit, `documentation/data_audit.md`
 3. `python3 scripts/03_build_hourly.py`: builds `data/processed/las_hourly_2025.csv`
 4. `python3 scripts/04_validate.py`: checks the processed file against the codebook and the wrangling log
-5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions and the correlation matrix to `output/tables/`, and the correlation heat map to `output/figures/`
+5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions and the correlation matrix to `output/tables/`
+6. `python3 scripts/06_figures.py`: draws the figures into `output/figures/` as PNG and PDF: the correlation heat map and the Q3 figure (gap by hour of the day)
 
-`scripts/figure_style.py` is not a step of its own. It holds the project's figure style and the fixed colour of every category and of the diverging scale, and every figure script loads it. Run it directly (`python3 scripts/figure_style.py`) only after changing a colour: it rewrites `output/figures/figure_colours.css`, the same colours for the HTML report, and the sample figure `output/figures/palette_sample.png` and `.pdf`.
+`scripts/figure_style.py` is not a step of its own. It holds the project's figure style (title and source note inside each figure, report and slide sizes) and the fixed colour of every category and of the diverging scale, and every figure script loads it. Run it directly (`python3 scripts/figure_style.py`) only after changing a colour: it rewrites `output/figures/figure_colours.css`, the same colours for the HTML report, and the sample figure `output/figures/palette_sample.png` and `.pdf`.
 
 One master script in `scripts/` will later run every numbered script in this order, reading from `data/raw/` and writing to `data/processed/` and `output/`.
 

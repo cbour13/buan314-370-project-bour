@@ -10,6 +10,7 @@
   --font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
   --font-size-min: 14pt;
   --gap-fewer: #ef4245;  /* Fewer passengers than scheduled */
+  --gap-zero: #8c8c8c;  /* As many passengers as scheduled */
   --gap-more: #338ced;  /* More passengers than scheduled */
   --cxl-none: #00b894;  /* No cancellation or diversion */
   --cxl-any: #6a4ce2;  /* At least one cancellation or diversion */
