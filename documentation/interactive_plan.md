@@ -18,7 +18,7 @@ A plan for `docs/index.html`, the interactive version of the report.
 | **Q3, gap by hour of day**, Figure 1 (`q03_gap_by_hour_of_day`) | Q3 | Static | Read it | Nothing | `q03_by_hour_of_day.csv`, all 24 rows: hour, hours, mean |
 | **Q5, the 168-hour week**, Figure 2 (`q05_week_168`) | Q5 | Interactive | Hover, tap or arrow to a slot | The slot is outlined in both panels, and a line under them gives both values and the hours behind them: "Sunday, 9 p.m. Typical (median): 665 fewer passengers than scheduled. Bad (10th percentile): 1,452 fewer. 52 hours." | `q05_week_168.csv`, all 168 rows: day, hour, hours, median, 10th percentile |
 | **Q8, cancellation share by overdue flights**, Figure 3 (`q08_cxl_by_overdue`) | Q8 | Static | Read it | Nothing | `q08_by_overdue.csv`, all 9 rows: group, hours, share with a cancellation or diversion |
-| **Q9, projected shift against the gap**, Figure 4 (`q09_gap_by_shift`) | Q9 | Interactive | Switch the hours with a cancellation or diversion on or off. Choose "Whole plot" or "Dense middle" | **Switch, off:** the violet points disappear, and the solid line is redrawn from the hours still showing, labelled "hours without a cancellation or diversion". The report's line stays as a fainter line, labelled "what typically happened, all hours". The note counts the hours showing, and a line under the chart reads: "Without cancellation hours, the gap still falls below the projection in all 10 bands; the two largest surges arrive at 59% and 74%." **Switch, on:** back to the report's version, without that line. **Zoom:** the axes redraw to −500 to 800 across and −1,000 to 1,000 up, about twice as large each way. The lines stay in both views | New summary of the 8,690 hours inside the plot: 4,747 rows (see "Fitting Q9 into the page"). `q09_by_shift_band.csv`, bands 1 to 10, for the report's line. `q09_by_shift_band_without_cxl.csv`, bands 1 to 10, for the redrawn line and the two percentages in the line under the chart |
+| **Q9, projected shift against the gap**, Figure 4 (`q09_gap_by_shift`) | Q9 | Interactive | Switch the hours with a cancellation or diversion on or off. Choose "Whole plot" or "Dense middle" | **Switch, off:** the violet points disappear, and the solid line is redrawn from the hours still showing, labelled "hours without a cancellation or diversion". The report's line stays as a fainter line, labelled "what typically happened, all hours". The note counts the hours showing, and a line under the chart reads: "Without cancellation hours, the gap still falls below the projection in all 10 bands; the two largest surges arrive at 59% and 74%." **Switch, on:** back to the report's version, without that line. **Zoom:** the axes redraw to −500 to 800 across and −1,000 to 1,000 up, about twice as large each way. The lines stay in both views | All 8,760 hours: projected shift, passenger gap, and whether there was a cancellation or diversion, not rounded (see "Fitting Q9 into the page"). `q09_by_shift_band.csv`, bands 1 to 10, for the report's line. `q09_by_shift_band_without_cxl.csv`, bands 1 to 10, for the redrawn line and the two percentages in the line under the chart |
 | **Q10, November by date**, Figure 5 (`q10_nov_daily`) | Q10 | Static | Read it | Nothing | `q10_nov_daily.csv`, all 30 rows: date, flight-cut day, share. `q06_cxl_overall.csv`, 1 row, for the 2025 average line |
 | **Model 1, predicted against actual**, Figure 7 (`model1_predicted_vs_actual`) | None: Model 1 | Static | Read it | Nothing | All 8,760 hours: actual gap and predicted gap, not rounded. The two root mean squared errors in the note, as in `model1_fit.csv` |
 | **Model 1, errors**, Figure 8 (`model1_errors_vs_predicted`) | None: Model 1 | Static | Read it | Nothing | The same 8,760 pairs as Figure 7, stored once: the error is actual minus predicted. For the note, the 47 hours predicted above 1,000 and their average error |
@@ -77,26 +77,20 @@ For scale, a typical full-year bar is 164 passengers from zero. Some of the chan
 
 ## Fitting Q9 into the page
 
-Q9 has 8,760 hours, and a view should need at most about 5,000 points.
+**Every hour is one dot at its exact place, as in the report's figure.** The page holds all 8,760 hours; the 8,690 inside the axes are drawn, and the 70 outside are counted in the note, as in the report. The dense middle covers 7,506 of the 8,760 hours (86%), and its note counts the 1,254 outside it.
 
-**Proposal:** group the 8,690 hours inside the report's axes into squares 20 passengers wide and 20 high, separately for hours with and without a cancellation or diversion. Each square that holds any hours becomes one mark, darker the more hours it holds, and drawn at its true size: dots would leave gaps between the squares that look like stripes in the data. That gives **4,747 marks** (3,742 without a cancellation or diversion, 1,005 with), and 3,665 of them show in the dense middle. The dense middle covers 7,506 of the 8,760 hours (86%), and its note says so.
-
-**What is lost**
-- Each point moves by up to 10 passengers in each direction.
-- Hours in the same square with the same color become one mark, so they can't be told apart or counted by eye.
-- The 70 hours outside the report's axes stay outside, counted in the note as in the report.
-
-**What is not lost:** all 8,690 hours are still represented, and both lines still use the medians of every hour they cover, including those outside the axes.
+- **Data:** the projected shift of every hour and whether it had a cancellation or diversion, 163 KB with the band medians. The passenger gaps are those already stored for Figures 7 and 8, in the same order. Nothing is sampled or rounded.
+- **Drawing:** the dots are painted on a canvas, so the switch and the zoom redraw at once.
 
 **The two lines:** both use the report's 10 bands. The redrawn line rests on 6,442 hours without a cancellation or diversion, 582 to 688 in each band (the other 1,205 have a projected shift of exactly 0). Its median gaps are 3 to 59 passengers higher than the report's. Where they run that close, the fainter line will be partly covered; the dense middle separates them better.
 
-**Rejected: a random sample of 5,000.** It would drop about 4 in 10 hours, and keeping every cancellation hour in it would make them look like 22% of the points when they are 12.5%.
+**Changed on 22 December 2026.** The first plan kept each view to about 5,000 points, so it grouped the hours into 4,747 squares of 20 by 20 passengers. That moved each hour by up to 10 passengers each way, merged hours in the same square, and did not look like the report's figure. The analyst chose exact dots instead, above the limit, because the page draws 8,760 points without trouble. A random sample of 5,000 had been rejected earlier.
 
 ## Fitting the model figures into the page
 
-Figures 7 and 8 show all 8,760 hours, more than the 5,000 points a view should need. They stay complete, because the reason for the limit does not apply to them:
+Figures 7 and 8 show all 8,760 hours, like Figure 4. That is more than the 5,000 points first planned for a view, and it causes no trouble:
 
-- **Size:** the 8,760 pairs take 317 KB and the whole page 511 KB, about as much as one photo. Nothing is sampled and nothing is rounded.
+- **Size:** the 8,760 pairs take 317 KB and the whole page 684 KB, about as much as one photo. Nothing is sampled and nothing is rounded.
 - **Speed:** the points are not interactive, so the page can paint them in one go, as a picture it draws itself (a canvas), instead of holding 8,760 separate objects.
 
 **If a smaller file is ever wanted:** rounding both numbers to 2 decimals, as in the tables, would bring the pairs from 317 KB to about 123 KB, and no point would move by more than 0.005 passengers. That is the analyst's choice, and would be recorded in `wrangling_log.md`.
@@ -147,5 +141,6 @@ The only other image there, `palette_sample`, is a color reference and not a rep
    - **Percentages:** the script that builds the page works them out from `q09_by_shift_band_without_cxl.csv`, as median gap divided by median shift in bands 9 and 10. They are never typed by hand. Today they are 58.9% (617 hours) and 73.7% (582 hours).
    - **"All 10 bands":** the same script checks that the median gap is below the median shift in each of the 10 bands, and stops if it is not. It holds today, by 3 to 196 passengers; the margin is 3 in bands 2 and 6.
 4. **Model figures:** Figures 7, 8 and 9 are in the page as static views, with every hour kept.
+5. **Q9 points:** every hour is an exact dot, as in the report, instead of the 4,747 squares planned first (22 December 2026).
 
 No question is open.

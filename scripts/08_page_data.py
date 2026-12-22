@@ -13,9 +13,10 @@ The views, each with the title of its figure in the static report:
 - hour_of_day (Figure 1), week (Figure 2), overdue (Figure 3), november
   (Figure 5) and correlation (Figure 6): the summaries of output/tables, with
   the decimals they have there.
-- shift (Figure 4): the hours inside the figure's axes, grouped into squares of
-  20 by 20 estimated passengers, separately for hours with and without a
-  cancellation or diversion; and the two lines of band medians.
+- shift (Figure 4): the projected shift of all 8,760 hours, not rounded and none
+  left out, and whether each had a cancellation or diversion. Their passenger
+  gaps are the actual gaps of model1, in the same order, so they are stored
+  once. Also the two lines of band medians.
 - model1 (Figures 7 and 8): the actual and the predicted passenger gap of all
   8,760 hours, not rounded and none left out. The error of Figure 8 is the
   first minus the second.
@@ -53,7 +54,6 @@ PAGE = ROOT / "docs" / "index.html"
 START = "<!-- PAGE DATA START: written by scripts/08_page_data.py from data/processed; do not edit by hand -->"
 END = "<!-- PAGE DATA END -->"
 
-SQUARE = 20                             # Figure 4: the side of a square, in estimated passengers
 MIDDLE = ((-500, 800), (-1000, 1000))   # Figure 4, "Dense middle": projected shift, then passenger gap
 SURGES = ("9", "10")                    # Figure 4: the two bands with the largest projected surges
 STEP = 0.05                             # Figure 9: the width of a bar
@@ -95,14 +95,9 @@ def shift(H):
     inside = f6.shift_inside(H)
     (x0, x1), (y0, y1) = MIDDLE
     middle = H["projected_shift"].between(x0, x1) & H["pax_gap"].between(y0, y1)
-    squares, counts = {}, {}
+    counts = {}
     for name, k in GROUPS.items():
         mine = H["any_cxl_div"] == k
-        P = H[inside & mine]
-        G = pd.DataFrame({"x": np.round(P["projected_shift"] / SQUARE).astype(int),
-                          "y": np.round(P["pax_gap"] / SQUARE).astype(int)})
-        N = G.groupby(["x", "y"]).size()
-        squares[name] = [int(v) for (x, y), n in N.items() for v in (x, y, n)]
         counts[name] = {"hours": int(mine.sum()), "outside": int((mine & ~inside).sum()),
                         "middle": int((mine & middle).sum()), "shift_zero": int((mine & (H["projected_shift"] == 0)).sum())}
     every = f6.shift_summary(H).drop(index=f6.Q9_ZERO_BAND)
@@ -116,11 +111,12 @@ def shift(H):
     # The line under the chart when the cancellation hours are off: true in all 10 bands, and the two percentages
     ex.expect("Figure 4, cancellation hours off: the typical gap is below the projection in all 10 bands",
               int((without["gap"] < without["shift"]).sum()), 10)
-    return {"title": f6.TITLE["q09_gap_by_shift"], "square": SQUARE, "limits": [list(v) for v in f6.Q9_LIMITS],
-            "middle": [list(v) for v in MIDDLE], "squares": squares, "counts": counts,
+    return {"title": f6.TITLE["q09_gap_by_shift"], "limits": [list(v) for v in f6.Q9_LIMITS],
+            "middle": [list(v) for v in MIDDLE], "counts": counts,
             "bands": {"hours": ints(every["hours"]), "shift": r2(every["shift"]), "gap": r2(every["gap"])},
             "bands_without": {"hours": ints(without["hours"]), "shift": r2(without["shift"]), "gap": r2(without["gap"])},
-            "surge_share_without": [round(float(100 * without.loc[b, "gap"] / without.loc[b, "shift"]), 1) for b in SURGES]}
+            "surge_share_without": [round(float(100 * without.loc[b, "gap"] / without.loc[b, "shift"]), 1) for b in SURGES],
+            "shift": [float(v) for v in H["projected_shift"]], "affected": ints(H["any_cxl_div"])}
 
 
 def november(H):
@@ -186,7 +182,7 @@ VIEWS = {  # name: (function, what one record is, how many records a view holds)
     "hour_of_day": (hour_of_day, "hours of the day", lambda v: len(v["hour"])),
     "week": (week, "slots of the week", lambda v: len(v["day"])),
     "overdue": (overdue, "groups of hours", lambda v: len(v["flights"])),
-    "shift": (shift, "squares, and 20 band medians", lambda v: sum(len(s) for s in v["squares"].values()) // 3),
+    "shift": (shift, "hours, and 20 band medians", lambda v: len(v["shift"])),
     "november": (november, "dates", lambda v: len(v["date"])),
     "correlation": (correlation, "correlations", lambda v: sum(len(row) for row in v["r"])),
     "model1": (model1, "hours, for two figures", lambda v: len(v["actual"])),
@@ -244,12 +240,18 @@ def compare(V):
         if key == "bands_without":
             expect("Figure 4: the two surge percentages, worked out from the table",
                    [round(100 * float(r[5]) / float(r[3]), 1) for r in q9[8:]], v["surge_share_without"])
-    held = {k: sum(s[2::3]) + v["counts"][k]["outside"] for k, s in v["squares"].items()}
+    # The points the page draws: this view's shifts with the actual gaps stored for Figures 7 and 8
+    P = pd.DataFrame({"projected_shift": v["shift"], "pax_gap": V["model1"]["actual"], "any_cxl_div": v["affected"]})
+    held = {k: int((P["any_cxl_div"] == i).sum()) for k, i in GROUPS.items()}
     q6 = {r[0]: int(r[1]) for r in table("q06_gap_by_cxl")}
-    expect("Figure 4: hours in the squares plus hours outside, as in q06", held, {"none": q6["0"], "any": q6["1"]})
-    expect("Figure 4: hours outside the axes, as the figure's note says",
-           sum(c["outside"] for c in v["counts"].values()), f6.Q9_OUTSIDE)
-    side.append(("shift", "Hours without a cancellation, squares + outside", held["none"], q6["0"], "q06_gap_by_cxl.csv"))
+    expect("Figure 4: points without and with a cancellation or diversion, as in q06", held, {"none": q6["0"], "any": q6["1"]})
+    outside = {k: int((~f6.shift_inside(P) & (P["any_cxl_div"] == i)).sum()) for k, i in GROUPS.items()}
+    expect("Figure 4: points outside the axes, by group and in all, as the figure's note says", (outside, sum(outside.values())),
+           ({k: c["outside"] for k, c in v["counts"].items()}, f6.Q9_OUTSIDE))
+    again = f6.shift_summary(P).drop(index=f6.Q9_ZERO_BAND)
+    expect("Figure 4: the 10 band medians, worked out again from the page's points",
+           (r2(again["shift"]), r2(again["gap"])) == (v["bands"]["shift"], v["bands"]["gap"]), True)
+    side.append(("shift", "Hours without a cancellation or diversion", held["none"], q6["0"], "q06_gap_by_cxl.csv"))
 
     q10, v = table("q10_nov_daily"), V["november"]
     expect("Figure 5: 30 dates, as in q10", ([f"2025-11-{d:02d}" for d in v["date"]], ["yes" if c else "no" for c in v["cut_day"]],
