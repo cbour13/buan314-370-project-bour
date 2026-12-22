@@ -24,7 +24,7 @@ Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
 |---|---|
 | Static report (PDF) | [report/Arrival_Vegas.pdf](report/Arrival_Vegas.pdf) |
 | Static report source (Overleaf) | [report/static/report.tex](report/static/report.tex), with its three appendix files and nine figures in the same folder |
-| Interactive report | **[PLACEHOLDER: in progress]** [docs/index.html](docs/index.html) has its text and its data; the nine figures and the explorer are still empty placeholders |
+| Interactive report | [docs/index.html](docs/index.html): one file with the nine figures and an explorer. Download it and open it in a browser; it needs no internet connection |
 | Presentation slides | **[PLACEHOLDER: not built yet]** They will be in [presentation/](presentation/) |
 | Presentation recording | **[PLACEHOLDER: not recorded yet]** |
 
@@ -152,7 +152,7 @@ output/figures/      figures, as PNG and PDF
 documentation/       see below
 report/              the static report, as a PDF
 report/static/       its LaTeX source, for Overleaf
-docs/                the interactive report: one HTML file (in progress)
+docs/                the interactive report: one HTML file
 presentation/        slides and the link to the recording (placeholder)
 .githooks/           an optional check that keeps files over 50 MB out of commits;
                      turn it on with: git config core.hooksPath .githooks

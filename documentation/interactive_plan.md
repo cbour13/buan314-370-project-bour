@@ -2,7 +2,7 @@
 
 A plan for `docs/index.html`, the interactive version of the report.
 
-**Status, 22 December 2026:** the page has its text, its data and an empty, labeled placeholder for each view. No figure and no explorer has been drawn yet.
+**Status, 22 December 2026:** built. The page has its text, its data, all nine figures and the explorer.
 
 **Reader:** a transportation dispatcher staffing limo and taxi drivers at Harry Reid each hour.
 
@@ -79,7 +79,7 @@ For scale, a typical full-year bar is 164 passengers from zero. Some of the chan
 
 Q9 has 8,760 hours, and a view should need at most about 5,000 points.
 
-**Proposal:** group the 8,690 hours inside the report's axes into squares 20 passengers wide and 20 high, separately for hours with and without a cancellation or diversion. Each square that holds any hours becomes one mark, darker the more hours it holds. That gives **4,747 marks** (3,742 without a cancellation or diversion, 1,005 with), and 3,665 of them show in the dense middle. The dense middle covers 7,506 of the 8,760 hours (86%), and its note says so.
+**Proposal:** group the 8,690 hours inside the report's axes into squares 20 passengers wide and 20 high, separately for hours with and without a cancellation or diversion. Each square that holds any hours becomes one mark, darker the more hours it holds, and drawn at its true size: dots would leave gaps between the squares that look like stripes in the data. That gives **4,747 marks** (3,742 without a cancellation or diversion, 1,005 with), and 3,665 of them show in the dense middle. The dense middle covers 7,506 of the 8,760 hours (86%), and its note says so.
 
 **What is lost**
 - Each point moves by up to 10 passengers in each direction.

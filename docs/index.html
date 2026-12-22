@@ -107,34 +107,77 @@ th:last-child, td:last-child { padding-right: 0; }
   .stack td::before { content: attr(data-head) " "; color: var(--text-secondary); }
 }
 
-/* Empty places for the nine figures and the explorer */
-figure { margin: 1.75rem 0 2.25rem; max-width: var(--wide); }
-figcaption { margin-top: 0.7rem; }
-.slot {
-  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.3rem;
-  min-height: 17rem; padding: 1.5rem; text-align: center;
-  border: 2px dashed var(--axis); border-radius: 6px;
-  font: normal 0.95rem/1.45 var(--font-family); color: var(--text-secondary);
-}
-main .slot p { margin: 0; }
-.slot b { font-size: 1.15rem; color: var(--text); }
-.pair { max-width: var(--wide); }
+/* Figures: title, controls, legend, axis title, plot, line for the value pointed at, caption with source */
+figure { margin: 2.25rem 0 2.75rem; max-width: var(--wide); }
+figcaption { margin-top: 0.9rem; }
+.source { display: block; margin-top: 0.35rem; color: var(--text-secondary); }
+.chart { font: normal 0.85rem/1.35 var(--font-family); }
+main .chart p { max-width: none; }
+main .chart-title { font: bold 1.125rem/1.3 var(--font-family); margin: 0 0 0.7rem; text-wrap: balance; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin: 0 0 0.7rem; padding: 0; list-style: none; max-width: none; }
+.legend.two { display: grid; grid-template-columns: repeat(2, max-content); column-gap: 2rem; }
+.legend li { display: flex; align-items: center; gap: 0.5rem; }
+.legend svg { flex: none; }
+main .axis-title { font: normal 0.95rem/1.35 var(--font-family); margin: 0 0 0.4rem; }
+main .axis-title.under { text-align: center; margin: 0.3rem 0 0; }
+.plot { position: relative; }
+.chart.empty .legend, .chart.empty .axis-title { display: none; }
+.plot svg, .plot canvas { display: block; }
+.plot canvas { position: absolute; left: 0; top: 0; }
+.plot canvas + svg { position: relative; }
+.plot text { font-family: var(--font-family); fill: var(--text); }
+.plot .quiet { fill: var(--text-secondary); }
+.grid { cursor: crosshair; border-radius: 2px; }
+.week { display: flex; gap: 1rem; }
+.week.stacked { display: block; }
+.week .mini { display: none; }
+.week.stacked .mini { display: block; margin-bottom: 1.6rem; }
+.week.stacked + .axis-title { display: none; }
+.week.stacked + .axis-title + .readout { position: absolute; left: -999rem; }
+main .readout { font: normal 0.95rem/1.45 var(--font-family); min-height: 2.9em; margin: 0.7rem 0 0; max-width: none; }
+#shift-claim { min-height: 0; } #shift-claim:empty { margin: 0; }
+.readout .long { display: block; color: var(--text-secondary); font-size: 0.875rem; }
 
-@media (min-width: 40rem) { .page { padding-inline: 2rem; } .slot { min-height: 24rem; } .slot.tall { min-height: 32rem; } }
+/* Controls: at least 44 pixels high, and native, so they work by touch and by keyboard */
+.controls { display: flex; flex-wrap: wrap; gap: 0.75rem 1.75rem; align-items: end; margin: 0 0 1.25rem; font: normal 0.95rem/1.3 var(--font-family); }
+.choice { border: 0; margin: 0; padding: 0; display: flex; }
+.choice legend { padding: 0; margin-bottom: 0.35rem; color: var(--text-secondary); }
+.choice label { position: relative; margin-left: -1px; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--axis); background: var(--surface); }
+.choice label:first-of-type span { border-radius: 4px 0 0 4px; } .choice label:last-of-type span { border-radius: 0 4px 4px 0; }
+.choice input:hover + span { background: var(--diverging-3); }
+.choice input:checked + span { background: var(--link); border-color: var(--link); color: var(--surface); font-weight: bold; }
+.choice input:focus-visible + span { outline: 3px solid var(--gap-more); outline-offset: 2px; position: relative; z-index: 1; }
+.choice abbr { text-decoration: none; }
+.switch { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; cursor: pointer; }
+.switch input { width: 1.35rem; height: 1.35rem; margin: 0; flex: none; accent-color: var(--link); }
+.months { display: flex; gap: 0.9rem; }
+.months label { color: var(--text-secondary); display: grid; gap: 0.35rem; }
+select { font: inherit; color: var(--text); background: var(--surface); min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--axis); border-radius: 4px; }
+main .flag { font: bold 1rem/1.4 var(--font-family); margin: 1rem 0 0; max-width: none; }
+#explorer-table { margin: 1rem 0 0; }
+#explorer-table th { width: 46%; }
+@media (max-width: 22rem) { .page { padding-inline: 1rem; } }
+@media (max-width: 40rem) {
+  .days { width: 100%; } .days label { flex: 1; } .days span { padding: 0; }
+  .months { width: 100%; } .months label { flex: 1; } .months select { width: 100%; }
+  .legend.two { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 40rem) { .page { padding-inline: 2rem; } }
 @media (min-width: 62rem) {
   .columns { display: grid; grid-template-columns: 14rem minmax(0, 1fr); column-gap: 4rem; align-items: start; }
   .contents { position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
   .contents a { padding: 0.28rem 0; }
   main > section:first-of-type { margin-top: 0; }
   .up { display: none; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-  .pair .slot { min-height: 22rem; }
 }
 @media print { .contents, .up, .skip { display: none; } }
 </style>
 </head>
 <body>
-<a class="skip" href="#problem">Skip to the text</a>
+<a class="skip" href="#summary">Skip to the text</a>
 <div class="page" id="top">
 
 <header class="masthead">
@@ -149,6 +192,7 @@ December 21, 2026</p>
 <nav class="contents" id="contents" aria-labelledby="contents-title">
 <h2 id="contents-title">Contents</h2>
 <ol>
+<li><a href="#summary">Executive Summary</a></li>
 <li><a href="#problem">The problem and the three statements</a></li>
 <li><a href="#data">The data in brief</a></li>
 <li><a href="#findings">Findings</a>
@@ -163,6 +207,7 @@ December 21, 2026</p>
 <li><a href="#correlation">Correlation Matrix</a></li>
 </ol></li>
 <li><a href="#models">The two models</a></li>
+<li><a href="#recommendations">Recommendations</a></li>
 <li><a href="#explorer">The explorer</a></li>
 <li><a href="#limitations">Limitations and next steps</a></li>
 <li><a href="#ai-use">AI-use statement</a></li>
@@ -171,11 +216,27 @@ December 21, 2026</p>
 </nav>
 
 <main>
+<noscript><p class="note">The charts and the explorer need JavaScript, which is turned off in this browser. The text is complete without them.</p></noscript>
+
+<!-- ======================================================= Executive Summary -->
+<section id="summary">
+<h2>Executive Summary</h2>
+<p class="note">Section, figure and table numbers are those of the PDF report.</p>
+<p>A dispatcher who staffs limo and taxi drivers at Harry Reid from the airline timetable will often have the wrong number of drivers. This report compares the timetable with estimated landings for every hour of 2025: 8,760 hours built from 183,793 domestic flights.</p>
+<p>Three findings matter most:</p>
+<ul class="reading">
+<li>The timetable misses both ways: fewer passengers landed than scheduled in 3,940 of 8,760 hours (45.0%) and more landed in 3,965 (45.3%).</li>
+<li>Midnight and <span class="t">6 a.m.</span> bring 557 and 472 more passengers than scheduled on average over 365 days each.</li>
+<li>The worst slots on late Sunday and Monday evenings typically fall 530 to 726 passengers short over 52 hours each.</li>
+</ul>
+<p>A prediction made two hours ahead helps but is not exact. In a typical hour the passenger model misses by 244 passengers against 331 for the timetable (8,760 hours). The cancellation model is right in 7,676 of 8,760 hours (87.63%) but is barely better than always guessing “no” (7,647, or 87.29%).</p>
+<p>I suggest staffing midnight and <span class="t">6 a.m.</span> above the timetable. On late Sunday and Monday evenings a dispatcher should send fewer drivers except at <span class="t">10 p.m.</span> and keep the rest on call. Moreover, two hours before every hour count the overdue flights and hold drivers back as the count climbs. Staff for half to two-thirds of it when a large surge is projected.</p>
+<p class="up"><a href="#contents">Back to the contents</a></p>
+</section>
 
 <!-- ======================================================= The problem and the three statements -->
 <section id="problem">
 <h2><span class="where">Section 1</span>The problem and the three statements</h2>
-<p class="note">Section, figure and table numbers are those of the PDF report.</p>
 
 <h3>The Setting and the Decision-Maker</h3>
 <p>A dispatcher decides how many limo and taxi drivers to send to Harry Reid each hour before knowing how many passengers will land. If there are too many drivers the company pays for idle time. Too few is also bad because taxi riders wait and booked limo customers are not met.</p>
@@ -252,8 +313,8 @@ December 21, 2026</p>
 <p>The hour after midnight and the <span class="t">6 a.m.</span> hour bring far more passengers than the timetable shows with 557 and 472 more, on average over 365 days each (<a href="#figure-1">Figure 1</a>). A dispatcher staffing to the timetable will be short of drivers in both.</p>
 <p>The <span class="t">9 a.m.</span>, <span class="t">11 a.m.</span>, <span class="t">2 p.m.</span> and <span class="t">11 p.m.</span> hours each run 313 to 340 short, on average over 365 days so drivers sent to match the timetable will wait. For shifts, run the last one past midnight because an <span class="t">11 p.m.</span> hour that averages short is followed by one that averages over. Have the first shift at full strength by <span class="t">6 a.m.</span> as well.</p>
 <figure id="figure-1">
-<div class="slot" data-view="hour_of_day"><p><b>Figure 1</b></p><p>Passenger gap by hour of day</p><p>Static chart. It goes here.</p></div>
-<figcaption><b>Figure 1.</b> Passenger gap by hour of day, 2025. Each hour rests on 365 days.</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 1.</b> Passenger gap by hour of day, 2025. Each hour rests on 365 days. <span class="source"></span></figcaption>
 </figure>
 
 <h3 id="slots"><span class="where">Section 4.3</span>Which slots of the week?</h3>
@@ -262,8 +323,8 @@ December 21, 2026</p>
 <p>Furthermore, Friday tends to have the most cancellations but not the biggest losses. It had a cancellation or diversion in 217 of 1,248 hours (17.4%). Despite this it averaged only 13 short per hour compared to 78 on Thursday and 68 on Sunday (1,248 hours each). This suggests not cutting a whole Friday’s drivers on news of cancellations.</p>
 <p>Does month matter? November was worst at 47 short per hour (720 hours), then July at 36 and January at 31 (744 hours each). Set the schedule by hour first and month last.</p>
 <figure id="figure-2">
-<div class="slot tall" data-view="week"><p><b>Figure 2</b></p><p>The 168-hour week: passenger gap on a typical night and a bad night</p><p>Interactive chart. It goes here.</p></div>
-<figcaption><b>Figure 2.</b> The 168-hour week: passenger gap on a typical night and a bad night, 2025. Each slot rests on 52 or 53 hours.</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 2.</b> The 168-hour week: passenger gap on a typical night and a bad night, 2025. Each slot rests on 52 or 53 hours. <span class="source"></span></figcaption>
 </figure>
 
 <h3 id="bad-days"><span class="where">Section 4.4</span>Do Bad Days Cluster?</h3>
@@ -278,14 +339,21 @@ December 21, 2026</p>
 <p>Two hours ahead, the count of overdue flights is the clearest warning of a cancellation or diversion. A flight is overdue when it should have left its origin by then and has not. The share of hours affected climbs from 198 of 4,937 (4.0%) with none overdue to 336 of 1,823 (18.4%) with one, 103 of 248 (41.5%) with four, and 47 of 65 (72.3%) with eight or more (<a href="#figure-3">Figure 3</a>).</p>
 <p>The climb does dip once though, at seven overdue flights (18 of 39 hours, 46.2%). Some overdue flights had been cancelled and never took off which is part of why the two move together. With several flights overdue, hold some drivers back from that hour.</p>
 <figure id="figure-3">
-<div class="slot" data-view="overdue"><p><b>Figure 3</b></p><p>Share of hours with a cancellation or diversion, by number of flights overdue two hours ahead</p><p>Static chart. It goes here.</p></div>
-<figcaption><b>Figure 3.</b> Share of hours with a cancellation or diversion, by number of flights overdue two hours ahead, 2025 (8,760 hours).</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 3.</b> Share of hours with a cancellation or diversion, by number of flights overdue two hours ahead, 2025 (8,760 hours). <span class="source"></span></figcaption>
 </figure>
 <p>The projected passenger shift points the right way but runs high. It counts passengers on departed flights expected to move into the hour minus those expected to move out. In all ten bands, the typical gap came in below the projection, by 15 to 262 passengers (<a href="#figure-4">Figure 4</a>).</p>
 <p>Projected losses arrive in full: 462 projected out became 518 short (754 hours). Projected gains arrive smaller: 144 became 129 over (750 hours), 454 became 230 (754 hours) and 753 became 491 (754 hours). Take a projected loss at face value, and staff a large projected surge at half to two-thirds.</p>
 <figure id="figure-4">
-<div class="slot tall" data-view="shift"><p><b>Figure 4</b></p><p>Projected passenger shift against the actual passenger gap, in ten bands of hours</p><p>Interactive chart. It goes here.</p></div>
-<figcaption><b>Figure 4.</b> Projected passenger shift against the actual passenger gap, in ten bands of hours, 2025.</figcaption>
+<div class="controls">
+<fieldset class="choice"><legend>View</legend>
+<label><input type="radio" name="zoom" value="whole" checked><span>Whole plot</span></label><label><input type="radio" name="zoom" value="middle"><span>Dense middle</span></label>
+</fieldset>
+<label class="switch"><input type="checkbox" id="show-affected" checked><span>Show the hours with a cancellation or diversion</span></label>
+</div>
+<div class="chart"></div>
+<p class="readout" id="shift-claim" role="status"></p>
+<figcaption><b>Figure 4.</b> Projected passenger shift against the actual passenger gap, in ten bands of hours, 2025. <span class="source"></span></figcaption>
 </figure>
 
 <h3 id="november"><span class="where">Section 4.7</span>An Unusual Month</h3>
@@ -293,16 +361,16 @@ December 21, 2026</p>
 <p>The order covered <span class="t">6 a.m.</span> to <span class="t">10 p.m.</span> In that window 104 of 160 cut-day hours (65.0%) were affected, against 12 of 80 (15.0%) overnight. The rest of November was better than the full year’s 1,113 of 8,760 hours (12.7%), so do not use November 2025 to staff a normal November.</p>
 <p>Federal holidays looked close to ordinary with 38 of 264 hours (14.4%) having a cancellation or diversion compared to 1,075 of 8,496 (12.7%) on other days. Days next to a holiday look worse with 101 of 504 hours (20.0%) compared to 974 of 7,992 (12.2%) but without the two inside the flight cuts the share is 72 of 456 (15.8%). That is not firm evidence of a holiday effect so a holiday alone is not a reason to change the driver count.</p>
 <figure id="figure-5">
-<div class="slot" data-view="november"><p><b>Figure 5</b></p><p>Hours with a cancellation or diversion by date, November 2025</p><p>Static chart. It goes here.</p></div>
-<figcaption><b>Figure 5.</b> Hours with a cancellation or diversion by date, November 2025. The flight cuts ran from 7 to 16 November.</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 5.</b> Hours with a cancellation or diversion by date, November 2025. The flight cuts ran from 7 to 16 November. <span class="source"></span></figcaption>
 </figure>
 
 <h3 id="correlation"><span class="where">Section 4.8</span>Correlation Matrix</h3>
 <p>No single measure is strong enough to staff from on its own (<a href="#figure-6">Figure 6</a>). On a scale where 1 or −1 is a perfect match and 0 is none the passenger gap goes most closely with projected passenger shift (0.44) and scheduled passengers (−0.37). A cancellation or diversion goes most closely with flights overdue (0.35) and scheduled flights (0.24). Federal holidays relate to neither (0.01).</p>
 <p>Scheduled flights correlate above 0.9 with scheduled passengers and with flights departed so watching one is enough. These are straight-line relationships across 8,760 hours, and they cannot show what causes what.</p>
 <figure id="figure-6">
-<div class="slot" data-view="correlation"><p><b>Figure 6</b></p><p>Correlation between the main measures</p><p>Static chart, with hover text. It goes here.</p></div>
-<figcaption><b>Figure 6.</b> Correlation between the main measures, 2025 (8,760 hours).</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 6.</b> Correlation between the main measures, 2025 (8,760 hours). <span class="source"></span></figcaption>
 </figure>
 <p class="up"><a href="#contents">Back to the contents</a></p>
 </section>
@@ -337,16 +405,14 @@ December 21, 2026</p>
 <li>Model 1 accounts for about 43% of the variation in the passenger gap across the 8,760 hours. In a typical hour it misses by 244 passengers compared to 331 for the timetable (root mean squared error 456 against 603). These are measured on the same hours the model was fitted to.</li>
 </ol>
 <p>The model runs low on the largest surges. In the 47 hours it predicted above 1,000 passengers, the actual gap was 498 higher on average (Figures <a href="#figure-7">7</a> and <a href="#figure-8">8</a>) so I suggest sending more drivers than it implies. The discount in <a href="#two-hours">Section 4.6</a> applies to the raw projected shift and not to this model’s number.</p>
-<div class="pair">
 <figure id="figure-7">
-<div class="slot" data-view="model1"><p><b>Figure 7</b></p><p>Model 1: predicted passenger gap against actual passenger gap</p><p>Static chart. It goes here.</p></div>
-<figcaption><b>Figure 7.</b> Model 1: predicted passenger gap against actual passenger gap (8,760 hours).</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 7.</b> Model 1: predicted passenger gap against actual passenger gap (8,760 hours). <span class="source"></span></figcaption>
 </figure>
 <figure id="figure-8">
-<div class="slot" data-view="model1"><p><b>Figure 8</b></p><p>Model 1: prediction errors against predicted values</p><p>Static chart. It goes here.</p></div>
-<figcaption><b>Figure 8.</b> Model 1: prediction errors against predicted values (8,760 hours).</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 8.</b> Model 1: prediction errors against predicted values (8,760 hours). <span class="source"></span></figcaption>
 </figure>
-</div>
 
 <h3 id="model-2"><span class="where">Section 5.3</span>Model 2 Classification</h3>
 <p>Model 2 tries to call whether an hour will have a cancellation or diversion and it is barely better than always guessing “no.” It is a linear probability model so the outcome is coded 1 for yes and 0 for no. The prediction is read as a probability.</p>
@@ -363,8 +429,8 @@ December 21, 2026</p>
 </table>
 <p>The model said “yes” in only 137 hours and missed 1,030 of the 1,113 (92.5%) that had a cancellation or diversion (<a href="#table-4">Table 4</a>) so a “no” is not an all-clear. Its probability still averaged higher in those 1,113 hours (0.249) than in the other 7,647 (0.109, <a href="#figure-9">Figure 9</a>). Read it as a sign of rising risk and not as a yes-or-no call.</p>
 <figure id="figure-9">
-<div class="slot" data-view="model2"><p><b>Figure 9</b></p><p>Model 2: predicted probability in hours with and without a cancellation or diversion</p><p>Static chart. It goes here.</p></div>
-<figcaption><b>Figure 9.</b> Model 2: predicted probability in hours with and without a cancellation or diversion (8,760 hours).</figcaption>
+<div class="chart"></div>
+<figcaption><b>Figure 9.</b> Model 2: predicted probability in hours with and without a cancellation or diversion (8,760 hours). <span class="source"></span></figcaption>
 </figure>
 <ol class="reading" start="6">
 <li>With all else held constant, each additional overdue flight is associated with a rise of about 7.4 percentage points in the chance that the hour has a cancellation or diversion. Overdue flights include 690 flights that were cancelled and never took off. Without them the correlation with the outcome falls from 0.35 to 0.23. I cannot say how much of the 7.4 percentage points they account for.</li>
@@ -389,11 +455,40 @@ December 21, 2026</p>
 <p class="up"><a href="#contents">Back to the contents</a></p>
 </section>
 
+<!-- ======================================================= Recommendations -->
+<section id="recommendations">
+<h2><span class="where">Section 6</span>Recommendations</h2>
+<h3><span class="where">Section 6.3</span>ok, What Now?</h3>
+<p><b>1. Staff midnight and <span class="t">6 a.m.</span> above the timetable.</b> This is a fixed change to two shifts. It rests on 557 and 472 more passengers than scheduled on average over 365 days each (<a href="#figure-1">Figure 1</a>). Trust the direction strongly. How many drivers to add depends on how many passengers want a ride, which these data do not show.</p>
+<p><b>2. Send fewer drivers on late Sunday and Monday evenings, and keep the rest on call.</b> Sunday at <span class="t">9 p.m.</span> and <span class="t">11 p.m.</span> and Monday at <span class="t">11 p.m.</span> typically ran 530 to 726 passengers short (<a href="#figure-2">Figure 2</a>) but the hour after midnight runs over, so keep drivers reachable. The <span class="t">10 p.m.</span> hour is the exception and typically runs over on both nights. Trust this moderately because each slot rests on 52 hours from one year. My understanding, not a finding in the data, is that drivers are also stretched thin working the Strip in the evening.</p>
+<p><b>3. Count the overdue flights two hours before every hour.</b> A cancellation or diversion came in 198 of 4,937 hours (4.0%) with none overdue, and in 47 of 65 (72.3%) with eight or more (<a href="#figure-3">Figure 3</a>). As the count climbs, send fewer drivers now and time other rides to end soon enough to pick up late passengers. That timing is judgment not a finding from the data and should not be confused as such. Trust the signal strongly but remember that some overdue flights had already been cancelled.</p>
+<p><b>4. Discount a large projected surge.</b> Staff for half to two-thirds of it. The two largest bands were projected at 454 and 753 over and typically came in at 230 and 491 (754 hours each, <a href="#figure-4">Figure 4</a>). The pattern held in all ten bands, but some hours will bring more, so keep a few drivers within reach.</p>
+<p class="up"><a href="#contents">Back to the contents</a></p>
+</section>
+
 <!-- ======================================================= The explorer -->
 <section id="explorer">
 <h2>The explorer</h2>
+<p>Choose a day of the week and a range of months to see how many more or fewer passengers than scheduled landed in each hour of the day, on average.</p>
 <figure id="explorer-view">
-<div class="slot tall" data-view="explorer"><p><b>Explorer</b></p><p>Passenger gap by hour of day, for the day of the week and the months you choose</p><p>Interactive chart. It goes here.</p></div>
+<div class="controls">
+<fieldset class="choice days"><legend>Day of the week</legend>
+<label><input type="radio" name="day" value="1"><span><abbr title="Monday">Mon</abbr></span></label><label><input type="radio" name="day" value="2"><span><abbr title="Tuesday">Tue</abbr></span></label><label><input type="radio" name="day" value="3"><span><abbr title="Wednesday">Wed</abbr></span></label><label><input type="radio" name="day" value="4"><span><abbr title="Thursday">Thu</abbr></span></label><label><input type="radio" name="day" value="5"><span><abbr title="Friday">Fri</abbr></span></label><label><input type="radio" name="day" value="6"><span><abbr title="Saturday">Sat</abbr></span></label><label><input type="radio" name="day" value="7" checked><span><abbr title="Sunday">Sun</abbr></span></label>
+</fieldset>
+<div class="months"><label>From <select id="from"><option value="1" selected>January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label><label>To <select id="to"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12" selected>December</option></select></label></div>
+</div>
+<div class="chart"></div>
+<p class="flag" id="explorer-flag" role="status"></p>
+<table id="explorer-table">
+<caption></caption>
+<tbody>
+<tr><th scope="row">Hours in the selection</th><td></td></tr>
+<tr><th scope="row">Hours short of schedule</th><td></td></tr>
+<tr><th scope="row">Hours with a cancellation or diversion</th><td></td></tr>
+<tr><th scope="row">Three hours of the day with the largest shortfall (mean gap)</th><td></td></tr>
+</tbody>
+</table>
+<figcaption><span class="source"></span></figcaption>
 </figure>
 <p class="up"><a href="#contents">Back to the contents</a></p>
 </section>
@@ -442,7 +537,7 @@ December 21, 2026</p>
 <section id="ai-use">
 <h2><span class="where">Appendix C</span>AI-use statement</h2>
 <p>I used the following AI tools from Anthropic on this project: the Claude chat assistant, and Claude Code in VS Code.</p>
-<p>Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including fresh-copy tests of the repository. I turned on its ultracode setting for some of the checks. The chat assistant explained the assignment, helped with clarity and read Claude Code’s reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of this report (data, preparation and appendices) from my repository’s results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.</p>
+<p>Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including fresh-copy tests of the repository. I turned on its ultracode setting for some of the checks. The chat assistant explained the assignment, helped with clarity and read Claude Code’s reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of the static report (data, preparation and appendices) from my repository’s results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.</p>
 <p>I chose the topic, the decision-maker and the three problem statements. I made every scope and cleaning decision, including moving the prediction to two hours ahead and counting passengers instead of flights. I wrote my expectations before seeing the results, then wrote the findings, the model interpretation, the recommendations and the limitations. I picked which recommendations to make and which predictors to use.</p>
 <p>How I checked it. I did not accept output on trust. Each script printed checks that passed or failed, the hourly table was validated against 12 tests, and the repository reproduced all 79 outputs byte for byte on a fresh copy. I caught errors myself, such as a broken line in one figure, and the AI tools caught errors in each other’s work. Every prompt is recorded in the prompt log.</p>
 <p class="up"><a href="#contents">Back to the contents</a></p>
@@ -475,5 +570,510 @@ PDF report: <a href="https://github.com/cbour13/buan314-370-project-bour/blob/ma
 }
 </script>
 <!-- PAGE DATA END -->
+
+<script>
+'use strict';
+/* The charts and the explorer. Everything is drawn from the data block above, in the colours of :root,
+   at the width the reader's screen gives, and drawn again when that width changes. */
+(() => {
+const D = JSON.parse(document.getElementById('page-data').textContent);
+
+/* ---------- Small tools ---------- */
+const find = (q, from = document) => from.querySelector(q);
+const colour = name => getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
+const TEXT = colour('text'), QUIET = colour('text-secondary'), GRID = colour('grid'), AXIS = colour('axis'), WHITE = colour('surface');
+const FEWER = colour('gap-fewer'), MORE = colour('gap-more'), ZERO = colour('gap-zero');
+const NONE = colour('cxl-none'), ANY = colour('cxl-any'), CUT = colour('cut-day'), OTHER = colour('cut-other');
+const FONT = colour('font-family');
+const sum = list => list.reduce((a, b) => a + b, 0);
+const range = (a, b, step = 1) => { const out = []; for (let v = a; v <= b + 1e-9; v += step) out.push(+v.toFixed(6)); return out; };
+
+function add(parent, tag, attributes = {}, text) {
+  const drawing = parent instanceof SVGElement || tag === 'svg';
+  const node = drawing ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attributes)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+}
+/* A number with thousands separators and a true minus sign */
+function num(v, places = 0) {
+  const s = v.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+  return /^-[0.]*$/.test(s) ? s.slice(1) : s.replace('-', '\u2212');
+}
+const percent = (part, whole, places = 1) => num(100 * part / whole, places) + '%';
+const clock = h => h === 0 ? 'midnight' : h === 12 ? 'noon' : ((h + 11) % 12 + 1) + (h < 12 ? ' a.m.' : ' p.m.');
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/* "665 fewer", "592 more", for a gap in estimated passengers */
+function gapWords(v, unit = '') {
+  const n = Math.round(Math.abs(v));
+  if (n === 0) return `${v === 0 ? 'as' : 'about as'} many${unit} as scheduled`;
+  return `${num(n)} ${v < 0 ? 'fewer' : 'more'}${unit}${unit ? ' than scheduled' : ''}`;
+}
+
+/* The red to grey to blue scale of the figures: 256 steps between seven colours. t runs from 0 to 1. */
+const STOPS = range(0, 6).map(i => colour('diverging-' + i).match(/\w\w/g).map(h => parseInt(h, 16)));
+function diverging(t) {
+  const at = Math.min(255, Math.max(0, Math.floor(t * 256))) / 255 * 6, i = Math.min(5, Math.floor(at)), f = at - i;
+  return STOPS[i].map((c, k) => Math.round(c + f * (STOPS[i + 1][k] - c)));
+}
+const rgb = c => `rgb(${c.join(',')})`;
+/* A lighter, solid version of a colour, so no gridline shows through */
+const pale = c => rgb(c.match(/\w\w/g).map(h => Math.round(255 - 0.45 * (255 - parseInt(h, 16)))));
+/* Near-black or white text, whichever reads better on a fill */
+function textOn(c) {
+  const lum = v => { const [r, g, b] = v.map(x => x / 255).map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const dark = TEXT.match(/\w\w/g).map(h => parseInt(h, 16));
+  return (lum(c) + 0.05) / (lum(dark) + 0.05) >= 1.05 / (lum(c) + 0.05) ? TEXT : WHITE;
+}
+
+/* ---------- Parts every chart shares ---------- */
+/* Title, legend, axis title and an empty plot, inside a figure's frame */
+function frame(id, title, legend, axisTitle) {
+  const chart = find(`#${id} .chart`);
+  add(chart, 'p', { class: 'chart-title' }, title.replace(/(\d) ([ap]\.m\.)/g, '$1\u00a0$2'));   // a clock time stays on one line
+  const key = legend ? add(chart, 'ul', { class: 'legend' }) : null;
+  if (legend) drawLegend(key, legend);
+  if (axisTitle) add(chart, 'p', { class: 'axis-title' }, axisTitle);
+  return { chart, key, plot: add(chart, 'div', { class: 'plot' }) };
+}
+function drawLegend(key, items) {
+  key.replaceChildren();
+  for (const { mark, fill, edge, faint, label } of items) {
+    const li = add(key, 'li'), wide = mark === 'dashed' || mark === 'solid';
+    const s = add(li, 'svg', { width: wide ? 34 : 14, height: 14, 'aria-hidden': 'true' });
+    if (mark === 'square') add(s, 'rect', { x: 1, y: 1, width: 12, height: 12, fill, ...(edge ? { stroke: edge, 'stroke-width': 1 } : {}) });
+    if (mark === 'dot') add(s, 'circle', { cx: 7, cy: 7, r: 4.8, fill });
+    if (mark === 'dashed') add(s, 'line', { x1: 0, x2: 34, y1: 7, y2: 7, stroke: TEXT, 'stroke-width': 1.5, 'stroke-dasharray': '6 3' });
+    if (mark === 'solid') { add(s, 'line', { x1: 0, x2: 34, y1: 7, y2: 7, stroke: TEXT, 'stroke-width': 2.8, opacity: faint ? FAINT : 1 }); add(s, 'circle', { cx: 17, cy: 7, r: 3.4, fill: TEXT, opacity: faint ? FAINT : 1 }); }
+    add(li, 'span', {}, label);
+  }
+}
+const FAINT = 0.32;
+const source = (id, text) => { find(`#${id} .source`).textContent = text; };
+
+/* Calls draw(width) now and whenever the plot's width changes. Returns a function that draws again. */
+function live(plot, draw) {
+  let last = 0;
+  const run = force => { const w = Math.floor(plot.clientWidth); if (w && (force || w !== last)) { last = w; draw(w); } };
+  new ResizeObserver(() => run(false)).observe(plot);
+  run(true);
+  return () => run(true);
+}
+function drawing(plot, width, height, label) {
+  plot.replaceChildren();
+  return add(plot, 'svg', { width, height, viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': label });
+}
+/* A canvas under the drawing, for thousands of points, sharp on any screen */
+function canvas(plot, width, height) {
+  const c = document.createElement('canvas'), k = Math.max(1, window.devicePixelRatio || 1);
+  c.width = Math.round(width * k); c.height = Math.round(height * k); c.style.width = width + 'px'; c.style.height = height + 'px';
+  c.setAttribute('aria-hidden', 'true'); plot.prepend(c);
+  const g = c.getContext('2d'); g.scale(k, k); return g;
+}
+const scale = (a, b, from, to) => v => from + (v - a) / (b - a) * (to - from);
+const line = (svg, x1, y1, x2, y2, stroke, width = 1, more = {}) => add(svg, 'line', { x1, y1, x2, y2, stroke, 'stroke-width': width, ...more });
+const label = (svg, x, y, text, size, anchor = 'middle', more = {}) => add(svg, 'text', { x, y, 'font-size': size, 'text-anchor': anchor, ...more }, text);
+/* The title under a horizontal axis: one line, or two when it is wider than the drawing */
+function under(svg, x, y, text, narrow) {
+  const t = label(svg, x, y, text, narrow ? 13.5 : 15), W = +svg.getAttribute('width');
+  const outside = () => t.getComputedTextLength() / 2 > Math.min(x, W - x) - 2;
+  if (!outside()) return;
+  const cut = text.lastIndexOf('(') > 0 ? text.lastIndexOf('(') : text.lastIndexOf(' ', text.length / 2 + 4) + 1, H = +svg.getAttribute('height') + 17;
+  t.textContent = text.slice(0, cut).trim(); label(svg, x, y + 17, text.slice(cut), 13.5);
+  svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (outside()) t.setAttribute('x', W / 2);
+}
+/* Horizontal gridlines with their values, on the drawing or on the canvas under it */
+function gridlines(svg, ticks, y, left, right, size, format = num, g = null) {
+  for (const t of ticks) {
+    if (g) { g.strokeStyle = GRID; g.lineWidth = 1; g.beginPath(); g.moveTo(left, y(t)); g.lineTo(right, y(t)); g.stroke(); }
+    else line(svg, left, y(t), right, y(t), GRID);
+    label(svg, left - 7, y(t) + size * 0.36, format(t), size, 'end');
+  }
+}
+
+/* ---------- 24 bars, one per hour of the day: Figure 1 and the explorer ---------- */
+function hourBars(plot, W, { mean, low, high, step, height, printed = [], look = 'full', describe }) {
+  const narrow = W < 620, size = narrow ? 12 : 13.5, left = narrow ? 46 : 54, H = height + 82;
+  const svg = drawing(plot, W, H, describe), y = scale(low, high, height, 6), slot = (W - left) / 24, x = h => left + slot * (h + 0.5), bar = slot * 0.7;
+  gridlines(svg, range(Math.ceil(low / step) * step, high, step), y, left, W, size);
+  mean.forEach((m, h) => {
+    if (!m) return;
+    const fill = m < 0 ? FEWER : MORE, box = { x: x(h) - bar / 2, y: Math.min(y(0), y(m)), width: bar, height: Math.abs(y(m) - y(0)), 'data-hour': h };
+    if (look === 'outline') add(svg, 'rect', { ...box, x: box.x + 0.75, width: bar - 1.5, fill: 'none', stroke: fill, 'stroke-width': 1.5 });
+    else add(svg, 'rect', { ...box, fill: look === 'pale' ? pale(fill) : fill });
+  });
+  line(svg, left, y(0), W, y(0), QUIET, 1.3);
+  /* The printed means. If two would touch side by side on a narrow screen, the second moves down one line. */
+  const small = narrow ? 11 : 12.3, placed = [];
+  for (const h of printed) {
+    const m = mean[h], t = label(svg, x(h), m > 0 ? y(m) - 9 : y(m) + 9 + small * 0.75, num(m), small, 'middle', { class: 'value' });
+    const w = t.getComputedTextLength(); let a = x(h) - w / 2, b = x(h) + w / 2;
+    if (b > W) { a -= b - W; b = W; t.setAttribute('x', (a + b) / 2); }
+    if (placed.some(p => p.up === m > 0 && a < p.b + 3 && b > p.a - 3 && !p.moved)) { t.setAttribute('y', +t.getAttribute('y') + small * 1.15); placed.push({ a, b, up: m > 0, moved: true }); }
+    else placed.push({ a, b, up: m > 0, moved: false });
+  }
+  /* Hours as clock times. On a narrow screen every third hour is named, and every hour keeps a small tick. */
+  const base = height + 8;
+  for (let h = 0; h < 24; h++) {
+    if (narrow) line(svg, x(h), base - 3, x(h), base + (h % 3 ? 0 : 2), AXIS);
+    if (narrow && h % 3) continue;
+    const name = h === 0 || h === 12 ? clock(h) : String((h + 11) % 12 + 1);
+    if (h === 0) label(svg, x(0) + bar / 2, base + size + 2, name, size, 'end'); else label(svg, x(h) + (h === 12 ? 1.5 : 0), base + size + 2, name, size);
+  }
+  for (const [a, b, half] of [[0, 11, 'a.m.'], [12, 23, 'p.m.']]) {
+    line(svg, x(a) - bar / 2, base + size + 10, x(b) + bar / 2, base + size + 10, AXIS, 1.3);
+    label(svg, (x(a) + x(b)) / 2, base + size + 26, half, size);
+  }
+  under(svg, left + (W - left) / 2, H - 6, 'Hour of day (Las Vegas time)', narrow);
+}
+const GAP_LEGEND = [{ mark: 'square', fill: MORE, label: 'Mean: more than scheduled' }, { mark: 'square', fill: FEWER, label: 'Mean: fewer than scheduled' }];
+const GAP_AXIS = 'Passenger gap (estimated passengers per hour)';
+const BTS = 'Source: BTS on-time and T-100 data, 2025.';
+
+/* ---------- Figure 1: the mean gap by hour of day ---------- */
+{
+  const V = D.hour_of_day, most = Math.max(...V.mean), least = Math.min(...V.mean), room = 0.12 * (most - least);
+  const { plot } = frame('figure-1', V.title, GAP_LEGEND, GAP_AXIS);
+  live(plot, W => hourBars(plot, W, { mean: V.mean, low: least - room * (W < 620 ? 1.7 : 1), high: most + room, step: 250, height: W < 620 ? 250 : 300, printed: [0, 6, 9, 11, 14, 23],
+    describe: `Bar chart of the mean passenger gap in each hour of the day. Highest at midnight, ${num(most)}; lowest at 11 p.m., ${num(least)}.` }));
+  source('figure-1', `${BTS} ${num(sum(V.hours))} hours, ${V.hours[0]} per bar.`);
+}
+
+/* ---------- A grid the reader can point at, tap or walk through with the arrow keys ---------- */
+function grid(box, columns, rows, locate, show) {
+  let pinned = null, now = null;
+  const set = cell => { now = cell; show(cell); };
+  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const c = locate(e); if (c && (!now || c[0] !== now[0] || c[1] !== now[1])) set(c); } });
+  box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(pinned); });
+  box.addEventListener('click', e => { const c = locate(e); if (c) { pinned = c; set(c); } });
+  box.addEventListener('keydown', e => {
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (e.key === 'Escape') { pinned = null; set(null); }
+    if (!move) return;
+    e.preventDefault();
+    pinned = now ? [Math.min(columns - 1, Math.max(0, now[0] + move[0])), Math.min(rows - 1, Math.max(0, now[1] + move[1]))] : [0, 0];
+    set(pinned);
+  });
+  return () => show(now);
+}
+
+/* ---------- Figure 2: the 168 slots of the week, a typical and a bad night ---------- */
+{
+  const V = D.week, at = (d, h) => d * 24 + h, NAMED = [[0, 23], [4, 21], [6, 21], [6, 23]];
+  const PANELS = [{ values: V.median, name: 'A typical night (median)', bar: 'Typical night: median' }, { values: V.p10, name: 'A bad night (10th percentile)', bar: 'Bad night: 10th percentile' }];
+  for (const p of PANELS) {
+    p.limit = 100 * Math.ceil(Math.max(...p.values.map(Math.abs)) / 100);
+    const step = [2000, 1000, 800, 500, 400, 250, 200, 100].find(s => s <= p.limit / 2);
+    p.ticks = range(-Math.floor(p.limit / step) * step, p.limit, step);
+  }
+  const { chart, plot } = frame('figure-2', V.title);
+  plot.classList.add('grid'); plot.tabIndex = 0; plot.setAttribute('role', 'application');
+  plot.setAttribute('aria-label', 'Two heat maps of the 168 hours of the week: the median and the 10th percentile of the passenger gap. Use the arrow keys to move from slot to slot, Escape to clear.');
+  add(chart, 'p', { class: 'axis-title under' }, GAP_AXIS);
+  const readout = add(chart, 'p', { class: 'readout', role: 'status' });
+  const ROW = 25; let parts = [];
+  const draw = W => {
+    const stacked = W < 600, tiny = W < 310, size = tiny ? 11 : stacked ? 12 : 13.5, left = tiny ? 66 : stacked ? 76 : 102, gap = 16;
+    plot.replaceChildren(); plot.className = 'plot grid week' + (stacked ? ' stacked' : '');
+    parts = PANELS.map((p, k) => {
+      const holder = add(plot, 'div'), x0 = stacked || k === 0 ? left : 0, cell = stacked ? (W - left) / 7 : (W - left - gap) / 14, w = x0 + 7 * cell, top = 46, H = top + 24 * ROW + (stacked ? 98 : 74);
+      const svg = add(holder, 'svg', { width: w, height: H, viewBox: `0 0 ${w} ${H}`, 'aria-hidden': 'true' }), mid = x0 + 3.5 * cell;
+      label(svg, mid, 15, p.name, stacked ? 14 : 15);
+      DAYS.forEach((d, i) => label(svg, x0 + (i + 0.5) * cell, top - 9, d.slice(0, 3), size));
+      if (x0) {
+        if (stacked) { label(svg, x0 - 7, top - 21, 'Day of', size, 'end'); label(svg, x0 - 7, top - 8, 'week', size, 'end'); } else label(svg, x0 - 7, top - 9, 'Day of week', size, 'end');
+        for (let h = 0; h < 24; h++) label(svg, x0 - 7, top + (h + 0.5) * ROW + size * 0.36, clock(h), size, 'end');
+        const cy = top + 12 * ROW; label(svg, 15, cy, 'Hour of day (Las Vegas time)', stacked ? 13.5 : 15, 'middle', { transform: `rotate(-90 15 ${cy})` });
+      }
+      for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) {
+        const v = p.values[at(d, h)], c = diverging((v + p.limit) / (2 * p.limit));
+        add(svg, 'rect', { x: x0 + d * cell + 0.5, y: top + h * ROW + 0.5, width: cell - 1, height: ROW - 1, fill: rgb(c), 'data-slot': `${d}-${h}` });
+        if (NAMED.some(n => n[0] === d && n[1] === h)) label(svg, x0 + (d + 0.5) * cell, top + (h + 0.5) * ROW + 4.3, num(v), Math.min(stacked ? 11.5 : 12.3, cell * 0.31), 'middle', { style: `fill:${textOn(c)}`, class: 'value' });
+      }
+      /* The panel's own colour bar */
+      const bw = 5.6 * cell, bx = mid - bw / 2, by = top + 24 * ROW + 36, id = 'scale-' + k, fade = add(svg, 'linearGradient', { id });
+      range(0, 6).forEach(i => add(fade, 'stop', { offset: i / 6, 'stop-color': colour('diverging-' + i) }));
+      label(svg, mid, by - 8, p.bar, size); add(svg, 'rect', { x: bx, y: by, width: bw, height: 11, fill: `url(#${id})` });
+      p.ticks.forEach(t => label(svg, bx + (t + p.limit) / (2 * p.limit) * bw, by + 11 + size + 2, num(t), size));
+      if (stacked) label(svg, Math.min(mid, w - 142), by + 50, GAP_AXIS, 12.5);
+      const ring = add(svg, 'rect', { width: cell + 1.5, height: ROW + 1.5, fill: 'none', stroke: TEXT, 'stroke-width': 2.5, visibility: 'hidden' });
+      return { svg, x0, cell, top, ring, line: add(holder, 'p', { class: 'readout mini', 'aria-hidden': 'true' }) };
+    });
+  };
+  const locate = e => {
+    for (const { svg, x0, cell, top } of parts) {
+      const b = svg.getBoundingClientRect(), d = Math.floor((e.clientX - b.left - x0) / cell), h = Math.floor((e.clientY - b.top - top) / ROW);
+      if (e.clientY >= b.top && e.clientY <= b.bottom && d >= 0 && d < 7 && h >= 0 && h < 24 && e.clientX <= b.right) return [d, h];
+    }
+    return null;
+  };
+  const show = s => {
+    const text = s ? `${DAYS[s[0]]}, ${clock(s[1]).replace(/\.$/, '')}. Typical (median): ${gapWords(V.median[at(...s)], ' estimated passengers')}. Bad (10th percentile): ${gapWords(V.p10[at(...s)])}. ${V.hours[at(...s)]} hours.`
+      : 'Point at a slot, tap it, or use the arrow keys to read both of its values.';
+    readout.textContent = text;
+    for (const { ring, x0, cell, top, line } of parts) {
+      line.textContent = text; ring.setAttribute('visibility', s ? 'visible' : 'hidden');
+      if (s) { ring.setAttribute('x', x0 + s[0] * cell - 0.75); ring.setAttribute('y', top + s[1] * ROW - 0.75); }
+    }
+  };
+  const again = grid(plot, 7, 24, locate, show);
+  live(plot, W => { draw(W); again(); });
+  const usual = V.hours[0], wednesday = V.hours[at(2, 0)];
+  source('figure-2', `${BTS} ${num(sum(V.hours))} hours; ${usual} per slot, ${wednesday} on Wednesdays. Each bad-night value rests on about five hours. The two panels use different colour scales.`);
+}
+
+/* ---------- Figure 3: cancellations by flights overdue ---------- */
+{
+  const V = D.overdue, share = V.affected.map((a, i) => 100 * a / V.hours[i]), last = share.length - 1;
+  const { plot } = frame('figure-3', V.title, null, 'Hours with a cancellation or diversion (%)');
+  live(plot, W => {
+    const narrow = W < 620, size = narrow ? 12 : 13.5, left = narrow ? 42 : 56, height = narrow ? 220 : 270, H = height + (narrow ? 88 : 78);
+    const svg = drawing(plot, W, H, `Line chart. The share of hours with a cancellation or diversion rises from ${num(share[0], 1)}% with no overdue flight to ${num(share[last], 1)}% with eight or more.`);
+    const y = scale(0, 80, height, 8), slot = (W - left) / share.length, x = i => left + slot * (i + 0.5), path = (a, b) => range(a, b).map(i => `${x(i)},${y(share[i])}`).join(' ');
+    gridlines(svg, range(0, 80, 20), y, left, W, size); line(svg, left, y(0), W, y(0), AXIS, 1.6);
+    const stroke = { fill: 'none', stroke: ANY, 'stroke-width': 2.8, 'stroke-linejoin': 'round' };
+    add(svg, 'polyline', { points: path(0, last - 1), ...stroke }); add(svg, 'polyline', { points: path(last - 1, last), ...stroke, 'stroke-dasharray': '7 4.2' });
+    share.forEach((s, i) => add(svg, 'circle', { cx: x(i), cy: y(s), r: 4, fill: ANY, 'data-group': V.flights[i] }));
+    for (const i of [0, 1, 4, last]) label(svg, x(i) - (narrow ? 6 : 8), y(share[i]) - (narrow ? 6 : 8), num(share[i], 1) + '%', narrow ? 11 : 12.3, 'end', { class: 'value' });
+    const down = narrow ? 13 : 0;
+    V.flights.forEach((f, i) => {
+      if (narrow && i === last) { label(svg, x(i), height + 17, '8 or', size); label(svg, x(i), height + 30, 'more', size); } else label(svg, x(i), height + 17, f, size);
+      label(svg, x(i), height + 37 + down, num(V.hours[i]), narrow ? Math.min(11, slot * 0.35) : size, 'middle', { class: 'quiet' });
+    });
+    label(svg, left - 7, height + 37 + down, 'Hours', narrow ? 11 : size, 'end', { class: 'quiet' });
+    under(svg, left + (W - left) / 2, H - 8, 'Flights overdue two hours before the hour', narrow);
+  });
+  source('figure-3', `Source: BTS on-time data, 2025. ${num(sum(V.hours))} hours. Groups with six or more overdue flights each hold ${Math.max(...V.hours.slice(6))} hours or fewer. The dashed segment leads to an open-ended group, '8 or more'.`);
+}
+
+/* ---------- Figure 4: projected shift against the gap, with a switch and a closer view ---------- */
+{
+  const V = D.shift, box = find('#show-affected'), claim = find('#shift-claim'), zoomed = () => find('input[name="zoom"]:checked').value === 'middle';
+  const { key, plot } = frame('figure-4', V.title, [], 'Passenger gap (estimated passengers per hour)');
+  key.classList.add('two');
+  const draw = W => {
+    const all = box.checked, near = zoomed(), [[x0, x1], [y0, y1]] = near ? V.middle : V.limits;
+    const narrow = W < 520, size = narrow ? 12 : 13.5, left = narrow ? 48 : 58, right = W - (narrow ? 14 : 8), height = narrow ? 330 : 480, H = height + 54;
+    drawLegend(key, [{ mark: 'square', fill: NONE, label: 'No cancellation or diversion' }, ...(all ? [{ mark: 'square', fill: ANY, label: 'At least one cancellation or diversion' }] : []),
+      { mark: 'dashed', label: 'if every projected passenger showed up' }, { mark: 'solid', label: all ? 'what typically happened' : 'hours without a cancellation or diversion' },
+      ...(all ? [] : [{ mark: 'solid', faint: true, label: 'what typically happened, all hours' }])]);
+    const svg = drawing(plot, W, H, 'Scatter plot of the projected passenger shift against the passenger gap. The line of what typically happened lies below the line of what was projected in all ten bands.');
+    const g = canvas(plot, W, H), x = scale(x0, x1, left, right), y = scale(y0, y1, height, 6);
+    gridlines(svg, range(Math.ceil(y0 / 500) * 500, y1, 500), y, left, right, size, num, g);
+    /* One mark per square of 20 by 20 passengers, drawn at its true size, as dark as its hours would be on top of
+       each other. Dots would leave gaps between the squares, which the eye reads as stripes that are not there. */
+    const w = x(V.square) - x(0), h = y(0) - y(V.square);
+    g.beginPath(); g.rect(left, 6, right - left, height - 6); g.clip();   // in the closer view, marks stop at the edge of the plot
+    for (const [name, fill] of all ? [['none', NONE], ['any', ANY]] : [['none', NONE]]) {
+      const s = V.squares[name]; g.fillStyle = fill;
+      for (let i = 0; i < s.length; i += 3) {
+        const a = s[i] * V.square, b = s[i + 1] * V.square;
+        if (a < x0 || a > x1 || b < y0 || b > y1) continue;
+        g.globalAlpha = 1 - 0.65 ** s[i + 2]; g.fillRect(x(a) - w / 2, y(b) - h / 2, w, h);
+      }
+    }
+    line(svg, left, height, right, height, AXIS, 1.6);
+    const lo = Math.max(x0, y0), hi = Math.min(x1, y1); line(svg, x(lo), y(lo), x(hi), y(hi), TEXT, 1.4, { 'stroke-dasharray': '6.5 3.2', id: 'projected' });
+    const typical = (b, faint) => {
+      const q = add(svg, 'g', { opacity: faint ? FAINT : 1 }); add(q, 'polyline', { points: b.shift.map((v, i) => `${x(v)},${y(b.gap[i])}`).join(' '), fill: 'none', stroke: TEXT, 'stroke-width': 2.8, 'stroke-linejoin': 'round' });
+      b.shift.forEach((v, i) => add(q, 'circle', { cx: x(v), cy: y(b.gap[i]), r: 3.4, fill: TEXT, 'data-band': i + 1 }));
+    };
+    if (!all) typical(V.bands, true);
+    typical(all ? V.bands : V.bands_without, false);
+    for (const t of range(Math.ceil(x0 / 500) * 500, x1, 500)) label(svg, x(t), height + size + 6, num(t), size);
+    under(svg, (left + right) / 2, H - 6, 'Projected passenger shift, two hours ahead (estimated passengers)', narrow);
+    /* What the note counts, for the hours and the view on screen */
+    const groups = all ? ['none', 'any'] : ['none'], count = k => sum(groups.map(n => V.counts[n][k])), hours = count('hours'), outside = near ? hours - count('middle') : count('outside');
+    source('figure-4', `${BTS} ${num(hours)} hours${all ? '' : ' without a cancellation or diversion'}, of which ${num(count('shift_zero'))} have a projected shift of exactly\u00a00. ${num(outside)} hours fall outside the plot; they are still included in the band medians. `
+      + `Each mark holds the hours within a square of ${V.square} by ${V.square} passengers, darker the more hours it holds.`);
+    const [ninth, tenth] = V.surge_share_without;
+    claim.textContent = all ? '' : `Without cancellation hours, the gap still falls below the projection in all ${V.bands_without.gap.filter((v, i) => v < V.bands_without.shift[i]).length} bands; the two largest surges arrive at ${num(ninth)}% and ${num(tenth)}%.`;
+  };
+  const again = live(plot, draw);
+  box.addEventListener('change', again);
+  document.querySelectorAll('input[name="zoom"]').forEach(i => i.addEventListener('change', again));
+}
+
+/* ---------- Figure 5: November by date ---------- */
+{
+  const V = D.november, share = V.affected.map((a, i) => 100 * a / V.hours[i]), year = 100 * V.year.affected / V.year.hours;
+  const legend = [{ mark: 'square', fill: CUT, edge: QUIET, label: '7 to 16 November 2025 (FAA flight-cut days)' }, { mark: 'square', fill: OTHER, edge: QUIET, label: 'Other days' }];
+  const { key, plot } = frame('figure-5', V.title, legend, 'Hours with a cancellation or diversion (%)');
+  live(plot, W => {
+    const narrow = W < 690, size = narrow ? 12 : 13.5, left = narrow ? 32 : 40, height = narrow ? 220 : 280, H = height + 48, right = W - (narrow ? 4 : 0), slot = (right - left) / 30, x = d => left + slot * (d - 0.5), y = scale(0, 80, height, 8), bar = slot * 0.7;
+    drawLegend(key, narrow ? [...legend, { mark: 'dashed', label: '2025 average' }] : legend);   // too narrow to name the line in the plot
+    const svg = drawing(plot, W, H, `Bar chart of the share of hours with a cancellation or diversion on each day of November 2025. The highest is ${num(Math.max(...share), 1)}%, on 9 and 10 November; the 2025 average is ${num(year, 1)}%.`);
+    gridlines(svg, range(0, 80, 20), y, left, W, size); line(svg, left, y(0), W, y(0), AXIS, 1.6);
+    V.date.forEach((d, i) => { if (share[i]) add(svg, 'rect', { x: x(d) - bar / 2, y: y(share[i]), width: bar, height: y(0) - y(share[i]), fill: V.cut_day[i] ? CUT : OTHER, stroke: QUIET, 'stroke-width': narrow ? 0.8 : 1, 'data-date': d }); });
+    line(svg, left, y(year), W, y(year), TEXT, 1.3, { 'stroke-dasharray': '6.5 3.2', id: 'year' });
+    if (!narrow) label(svg, left + slot * 2.1, y(year) - 5, '2025 average', size, 'start');
+    for (const d of V.date) if (!narrow || d === 1 || d % 5 === 0) label(svg, x(d), height + size + 5, d, size);
+    under(svg, left + (W - left) / 2, H - 6, 'Date in November 2025', narrow);
+  });
+  source('figure-5', `Source: BTS on-time data, 2025; flight-cut dates from the FAA emergency order effective 7\u00a0November\u00a02025 and its cancellation effective 17\u00a0November\u00a02025. ${num(sum(V.hours))} hours, ${V.hours[0]} per bar.`);
+}
+
+/* ---------- Figure 6: the correlation matrix ---------- */
+{
+  const V = D.correlation, n = V.short.length, dagger = i => V.known_after[i] ? '\u2020' : '';
+  const { chart, plot } = frame('figure-6', V.title);
+  plot.classList.add('grid'); plot.tabIndex = 0; plot.setAttribute('role', 'application');
+  plot.setAttribute('aria-label', 'Heat map of the correlations between ten measures. Use the arrow keys to move from cell to cell, Escape to clear.');
+  const readout = add(chart, 'p', { class: 'readout', role: 'status' });
+  let place = null, ring = null;
+  const draw = W => {
+    const narrow = W < 660, size = narrow ? 11.5 : 13.5, left = narrow ? 0 : 172, barRoom = narrow ? 0 : 84, cell = narrow ? W / n : Math.min(54, (W - left - barRoom) / n);
+    const top = 24, name = narrow ? 17 : 0, row = narrow ? name + 27 : cell, tall = narrow ? 27 : cell, end = top + n * row, H = narrow ? end + 62 : end + 6, svg = drawing(plot, W, H, '');
+    svg.removeAttribute('role'); svg.setAttribute('aria-hidden', 'true');
+    for (let j = 0; j < n; j++) label(svg, left + (j + 0.5) * cell, 15, `${j + 1}${dagger(j)}`, size);
+    V.r.forEach((values, i) => {
+      const y = top + i * row + name, text = `${i + 1}. ${V.short[i]}${dagger(i) ? ' ' + dagger(i) : ''}`;
+      if (narrow) label(svg, 0, y - 5, text, 12, 'start');
+      else {   // two lines when the name is long, broken where the lines come out most even
+        const words = text.split(' '), cut = text.length <= 20 ? words.length : range(1, words.length - 1).sort((a, b) => Math.max(words.slice(0, a).join(' ').length, words.slice(a).join(' ').length) - Math.max(words.slice(0, b).join(' ').length, words.slice(b).join(' ').length))[0];
+        const lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean);
+        lines.forEach((l, k) => label(svg, left - 9, y + cell / 2 + size * 0.36 + (k - (lines.length - 1) / 2) * size * 1.12, l, size, 'end'));
+      }
+      values.forEach((r, j) => {
+        const c = diverging((r + 1) / 2); add(svg, 'rect', { x: left + j * cell + 1, y: y + 1, width: cell - 2, height: tall - 2, fill: rgb(c), 'data-cell': `${i}-${j}` });
+        label(svg, left + (j + 0.5) * cell, y + tall / 2 + size * 0.36, num(r, 2), narrow ? Math.min(11.5, cell * 0.33) : size, 'middle', { style: `fill:${textOn(c)}`, class: 'value' });
+      });
+    });
+    const fade = add(svg, 'linearGradient', { id: 'scale-r', ...(narrow ? {} : { x1: 0, x2: 0, y1: 1, y2: 0 }) });
+    range(0, 6).forEach(i => add(fade, 'stop', { offset: i / 6, 'stop-color': colour('diverging-' + i) }));
+    if (narrow) {
+      const bw = W * 0.74, bx = (W - bw) / 2, by = end + 30; label(svg, W / 2, by - 8, 'Pearson correlation (r)', 12); add(svg, 'rect', { x: bx, y: by, width: bw, height: 11, fill: 'url(#scale-r)' });
+      for (const t of [-1, -0.5, 0, 0.5, 1]) label(svg, bx + (t + 1) / 2 * bw, by + 25, num(t, 1), 12);
+    } else {
+      const bx = left + n * cell + 18, bh = n * cell; add(svg, 'rect', { x: bx, y: top, width: 16, height: bh, fill: 'url(#scale-r)' });
+      for (const t of [-1, -0.5, 0, 0.5, 1]) label(svg, bx + 22, top + (1 - t) / 2 * bh + (t === 1 ? 10 : t === -1 ? 0 : 5), num(t, 1), size, 'start');
+      label(svg, bx + 62, top + bh / 2, 'Pearson correlation (r)', size, 'middle', { transform: `rotate(-90 ${bx + 62} ${top + bh / 2})` });
+    }
+    ring = add(svg, 'rect', { width: cell + 0.5, height: tall + 0.5, fill: 'none', stroke: TEXT, 'stroke-width': 2.5, visibility: 'hidden' });
+    place = { svg, left, cell, top, row, name, tall };
+  };
+  const locate = e => {
+    const b = place.svg.getBoundingClientRect(), j = Math.floor((e.clientX - b.left - place.left) / place.cell), i = Math.floor((e.clientY - b.top - place.top) / place.row);
+    return i >= 0 && i < n && j >= 0 && j < n ? [j, i] : null;
+  };
+  const show = s => {
+    ring.setAttribute('visibility', s ? 'visible' : 'hidden');
+    if (!s) { readout.textContent = 'Point at a cell, tap it, or use the arrow keys to read which two measures it compares.'; return; }
+    const [j, i] = s, lower = t => t[0].toLowerCase() + t.slice(1);
+    ring.setAttribute('x', place.left + j * place.cell - 0.25); ring.setAttribute('y', place.top + i * place.row + place.name - 0.25);
+    readout.textContent = `${V.short[i]} and ${V.short[j]}: correlation ${num(V.r[i][j], 2)}, ${num(V.hours)} hours.`;
+    add(readout, 'span', { class: 'long' }, i === j ? V.label[i] + '.' : `${V.label[i]}, with ${lower(V.label[j])}.`);
+  };
+  const again = grid(plot, n, n, locate, show);
+  live(plot, W => { draw(W); again(); });
+  source('figure-6', `\u2020 Known only after the hour. Left out: hour of day, day of week and month (categories stored as numbers). ${BTS.slice(0, -1)}; OPM 2025 federal holidays. ${num(V.hours)} hours.`);
+}
+
+/* ---------- Figures 7 and 8: Model 1, every hour as a point ---------- */
+function cloud(id, title, xs, ys, { reference, axisX, axisY, ratio, stepX }) {
+  const least = v => v.reduce((a, b) => Math.min(a, b)), most = v => v.reduce((a, b) => Math.max(a, b));
+  const xSpan = most(xs) - least(xs), ySpan = most(ys) - least(ys), xLim = [least(xs) - 0.02 * xSpan, most(xs) + 0.02 * xSpan];
+  const { plot } = frame(id, title, [{ mark: 'dot', fill: QUIET, label: 'One hour' }, { mark: 'dashed', label: reference }], axisY);
+  live(plot, W => {
+    const narrow = W < 520, size = narrow ? 12 : 13.5, left = narrow ? 48 : 58, right = W - 4, height = Math.round((right - left) * ratio(narrow)) + 6, H = height + 54;
+    /* Figure 7: one passenger is as long across as up, so its line is at a true 45 degrees */
+    const equal = id === 'figure-7', half = (xLim[1] - xLim[0]) * (height - 6) / (right - left) / 2, mid = (least(ys) + most(ys)) / 2;
+    const yLim = equal ? [mid - half, mid + half] : [least(ys) - 0.03 * ySpan, most(ys) + 0.03 * ySpan], x = scale(...xLim, left, right), y = scale(...yLim, height, 6);
+    const svg = drawing(plot, W, H, `${title}. Scatter plot of ${num(xs.length)} hours.`), g = canvas(plot, W, H);
+    gridlines(svg, range(Math.ceil(yLim[0] / 1000) * 1000, yLim[1], 1000), y, left, right, size, num, g);
+    g.fillStyle = QUIET; g.globalAlpha = 0.4; const r = Math.max(0.75, 0.98 * W / 752);
+    for (let i = 0; i < xs.length; i++) { g.beginPath(); g.arc(x(xs[i]), y(ys[i]), r, 0, 7); g.fill(); }
+    line(svg, left, height, right, height, AXIS, 1.6);
+    const a = equal ? Math.max(xLim[0], yLim[0]) : xLim[0], b = equal ? Math.min(xLim[1], yLim[1]) : xLim[1];
+    line(svg, x(a), y(equal ? a : 0), x(b), y(equal ? b : 0), TEXT, 1.6, { 'stroke-dasharray': '6.5 3.2', class: 'reference' });
+    const step = stepX(narrow);
+    for (const t of range(Math.ceil(xLim[0] / step) * step, xLim[1], step)) label(svg, x(t), height + size + 6, num(t), size);
+    under(svg, (left + right) / 2, H - 6, axisX, narrow);
+  });
+}
+{
+  const V = D.model1, error = V.actual.map((a, i) => a - V.predicted[i]), rows = `${BTS} ${num(V.actual.length)} hours, the same hours the model was fitted on.`;
+  cloud('figure-7', V.title_7, V.actual, V.predicted, { reference: 'Predicted equals actual (45-degree line)', axisX: 'Actual passenger gap (estimated passengers per hour)', axisY: 'Predicted passenger gap (estimated passengers per hour)', ratio: narrow => narrow ? 0.62 : 0.54, stepX: narrow => narrow ? 2000 : 1000 });
+  cloud('figure-8', V.title_8, V.predicted, error, { reference: 'No error', axisX: 'Predicted passenger gap (estimated passengers per hour)', axisY: 'Prediction error, actual minus predicted (estimated passengers)', ratio: narrow => narrow ? 0.85 : 0.54, stepX: () => 1000 });
+  source('figure-7', `${rows} Root mean squared error: ${num(V.root_mean_squared_error.model)} against ${num(V.root_mean_squared_error.timetable)}.`);
+  source('figure-8', `${rows} In the ${V.predicted_above_1000.hours} hours predicted above 1,000 passengers, the model comes in ${num(V.predicted_above_1000.mean_error)} too low on average.`);
+}
+
+/* ---------- Figure 9: Model 2, the predicted probabilities ---------- */
+{
+  const V = D.model2, bins = V.bars.any.length, ends = [V.first_edge, V.first_edge + bins * V.step];
+  const PANELS = [['any', ANY, 'Actual yes hours (at least one cancellation or diversion)'], ['none', NONE, 'Actual no hours (no cancellation or diversion)']].map(([name, fill, text]) => {
+    const hours = sum(V.bars[name]); return { name, fill, text: `${text}: ${num(hours)}`, hours, share: V.bars[name].map(b => 100 * b / hours), ticks: V.ticks[name] };
+  });
+  const top = 10 * Math.ceil(Math.max(...PANELS.flatMap(p => p.share)) / 10);
+  const { plot } = frame('figure-9', V.title, null, 'Share of the hours in each group (%)');
+  live(plot, W => {
+    const narrow = W < 560, size = narrow ? 12 : 13.5, left = narrow ? 30 : 40, right = W - 2, height = narrow ? 130 : 142, head = narrow ? 40 : 28, ticks = 26, H = 2 * (head + height + ticks) + 54;
+    const svg = drawing(plot, W, H, `Two bar charts of the predicted probability, for the hours with and without a cancellation or diversion. Few hours of either group reach the cutoff of ${V.cutoff}.`), g = canvas(plot, W, H);
+    const x = scale(ends[0] - V.step / 2, ends[1] + V.step / 2, left, right), bar = (x(V.step) - x(0)) * 0.86;
+    PANELS.forEach((p, k) => {
+      const y1 = k * (head + height + ticks) + head, y0 = y1 + height, y = scale(0, top, y0, y1);
+      gridlines(svg, range(0, top, 10), y, left, right, size);
+      if (narrow) { const cut = p.text.indexOf('('); const f = W < 320 ? 11.5 : 12.5; label(svg, 0, y1 - 25, p.text.slice(0, cut), f, 'start', { 'font-weight': 'bold' }); label(svg, 0, y1 - 10, p.text.slice(cut), f, 'start', { 'font-weight': 'bold' }); }
+      else label(svg, left, y1 - 11, p.text, size, 'start', { 'font-weight': 'bold' });
+      p.share.forEach((s, i) => { if (s) add(svg, 'rect', { x: x(V.first_edge + (i + 0.5) * V.step) - bar / 2, y: y(s), width: bar, height: y0 - y(s), fill: p.fill, 'data-bar': `${p.name}-${i}` }); });
+      line(svg, left, y0, right, y0, AXIS, 1.6);
+      /* One tick per hour; hours at the same place build up, as they do in print */
+      g.fillStyle = p.fill; const w = narrow ? 0.7 : 0.8;
+      p.ticks.probability.forEach((q, i) => { g.globalAlpha = 1 - 0.4 ** p.ticks.hours[i]; g.fillRect(x(q) - w / 2, y0 + 5, w, ticks - 9); });
+      line(svg, x(V.cutoff), y1, x(V.cutoff), y0, TEXT, 1.6, { 'stroke-dasharray': '6.5 3.2' });
+      if (k === 0) label(svg, x(V.cutoff) + 6, y1 + 14, `Cutoff, ${V.cutoff}`, size, 'start');
+    });
+    const base = 2 * (head + height + ticks);
+    for (const t of range(0, 1.5, narrow ? 0.2 : 0.1)) label(svg, x(t), base + size, num(t, 1), size);
+    under(svg, (left + right) / 2, H - 8, 'Predicted probability of a cancellation or diversion', narrow);
+  });
+  source('figure-9', `Source: BTS on-time data, 2025. ${num(sum(PANELS.map(p => p.hours)))} hours, the same hours the model was fitted on. Each bar covers a step of ${V.step} in predicted probability. Each tick under the bars is one hour. `
+    + `Average predicted probability: ${num(V.average.any, 3)} in the actual yes hours, ${num(V.average.none, 3)} in the actual no hours.`);
+}
+
+/* ---------- The explorer: one day of the week, a range of months ---------- */
+{
+  const V = D.explorer, from = find('#from'), to = find('#to'), flag = find('#explorer-flag'), table = find('#explorer-table'), cells = [...table.querySelectorAll('td')];
+  const { chart, plot } = frame('explorer-view', '', GAP_LEGEND, 'Mean passenger gap (estimated passengers per hour)'), title = find('.chart-title', chart);
+  const ENOUGH = 30, FEW = 10, LIMIT = 1250;
+  /* Adds up the page's month, day and hour groups for a selection */
+  function select(day, first, last) {
+    const S = { hours: Array(24).fill(0), gap: Array(24).fill(0), short: 0, affected: 0 };
+    for (let m = first; m <= last; m++) for (let h = 0; h < 24; h++) {
+      const i = ((m - 1) * 7 + day - 1) * 24 + h;
+      S.hours[h] += V.hours[i]; S.gap[h] += V.gap_sum[i]; S.short += V.short[i]; S.affected += V.affected[i];
+    }
+    S.total = sum(S.hours); S.each = S.hours[0]; S.mean = S.gap.map((g, h) => S.hours[h] ? g / S.hours[h] : 0);
+    return S;
+  }
+  const draw = W => {
+    const day = +find('input[name="day"]:checked').value, a = +from.value, b = +to.value, S = select(day, a, b), name = DAYS[day - 1] + 's', months = a === b ? MONTHS[a - 1] : `${MONTHS[a - 1]} to ${MONTHS[b - 1]}`;
+    const empty = S.total === 0; table.hidden = empty; chart.classList.toggle('empty', empty);
+    if (empty) { title.textContent = 'Nothing to show'; plot.replaceChildren(); flag.textContent = 'No hours match this choice. Choose a "To" month that is not before the "From" month.'; source('explorer-view', ''); return; }
+    const look = S.each >= ENOUGH ? 'full' : S.each >= FEW ? 'pale' : 'outline', high = Math.max(LIMIT, 250 * Math.ceil(Math.max(...S.mean.map(Math.abs)) / 250));
+    title.textContent = `Mean passenger gap by hour of day: ${name}, ${months}`;
+    hourBars(plot, W, { mean: S.mean, low: -high, high, step: 500, height: W < 620 ? 260 : 320, look, describe: `Bar chart of the mean passenger gap in each hour of the day, on ${name}, ${months}. The table below gives the totals.` });
+    flag.textContent = { full: `${S.each} hours behind each bar.`, pale: `Few hours: ${S.each} behind each bar. Treat as a hint.`, outline: `Too few hours to plan on: ${S.each} behind each bar. Choose at least 3 months.` }[look];
+    find('caption', table).textContent = `${name}, ${months}`;
+    const worst = S.mean.map((m, h) => [m, h]).filter(([m]) => m < 0).sort((p, q) => p[0] - q[0]).slice(0, 3).map(([m, h]) => `${clock(h)}: ${gapWords(m)}`);
+    cells[0].textContent = `${num(S.total)} (${S.each} ${S.each === 1 ? DAYS[day - 1] : name}, ${S.each} hours behind each bar)`;
+    cells[1].textContent = `${num(S.short)} (${percent(S.short, S.total)})`;
+    cells[2].textContent = `${num(S.affected)} (${percent(S.affected, S.total)})`;
+    cells[3].textContent = look === 'outline' ? 'Not shown: too few hours' : (worst.join('; ') || 'None') + (look === 'pale' ? ' (uncertain)' : '');
+    source('explorer-view', `${BTS} ${num(S.total)} hours, ${S.each} per bar.`);
+  };
+  const again = live(plot, draw);
+  /* The later month is never before the earlier one: the other list follows */
+  from.addEventListener('change', () => { if (+from.value > +to.value) to.value = from.value; again(); });
+  to.addEventListener('change', () => { if (+to.value < +from.value) from.value = to.value; again(); });
+  document.querySelectorAll('input[name="day"]').forEach(i => i.addEventListener('change', again));
+}
+})();
+</script>
 </body>
 </html>
