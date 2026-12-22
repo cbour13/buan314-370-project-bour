@@ -1,4 +1,5 @@
-"""run_all.py: the master script. Runs the whole project, from the raw data to the figures and models.
+"""run_all.py: the master script. Runs the whole project, from the raw data to the figures, the models and
+the data inside the interactive report.
 
 Run from anywhere:
     python3 scripts/run_all.py                    everything, downloads included (about 10 minutes)
@@ -13,8 +14,8 @@ With --skip-download, step 1 downloads nothing. It checks that every raw file
 is there and matches the checksum recorded in documentation/data_provenance.md,
 and the run stops if one is missing or different.
 
-At the end it lists every file the run wrote in data/processed, output and
-documentation, and says whether its content is the same as before the run. It
+At the end it lists every file the run wrote in data/processed, output,
+documentation and docs, and says whether its content is the same as before the run. It
 writes no file of its own.
 """
 
@@ -29,8 +30,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]          # the project folder
 STEPS = ["figure_style.py", "01_download.py", "02_audit.py", "03_build_hourly.py", "04_validate.py", "05_explore.py",
-         "06_figures.py", "07_models.py"]
-WATCHED = ["data/processed", "output", "documentation"]
+         "06_figures.py", "07_models.py", "08_page_data.py"]
+WATCHED = ["data/processed", "output", "documentation", "docs"]
 
 
 def versions():

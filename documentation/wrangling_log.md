@@ -44,3 +44,19 @@ Steps from the prompt 15 cleaning plan, in the order the scripts carry them out.
 | 33 | 03_build_hourly.py | Set types: hour_start date-time; 9 count and 0/1 columns whole numbers; 4 passenger columns decimals | all 14 | 8,760 | 8,760 | Plan step 33 (a) |
 | 34 | 03_build_hourly.py | Checked 8,760 unique hours, 183,793 flights joined, 183,780 scheduled, 182,372 landed, 1,113 any_cxl_div hours, 264 holiday hours, 0 missing pax_gap and 14 columns, then saved `data/processed/las_hourly_2025.csv` (8,760 rows × 14 columns) | all 14 | 8,760 | 8,760 | Plan step 34 (a) |
 | 35 | 03_build_hourly.py | Steps 2 to 34 and 36 in one script, in build order. It prints the rows before and after each step, and stops without saving if a count differs from the plan | none | — | — | Plan step 35 (a): no in-between data file |
+
+## Summaries for the interactive report
+
+`08_page_data.py` works these out from the finished hourly table each time it runs and writes them into `docs/index.html`. They change nothing in the table: it keeps its 8,760 rows and 14 columns. Nothing is sampled. "Rows before" are hours unless marked.
+
+| View | Script | What is done | Rows before | Rows after | Reason |
+|---|---|---|---|---|---|
+| Figure 1, hour of day | 08_page_data.py | Mean gap per hour of the day, 2 decimals, as in `q03_by_hour_of_day.csv` | 8,760 | 24 | What the figure shows |
+| Figure 2, week | 08_page_data.py | Median and 10th percentile of the gap per day and hour, 2 decimals, as in `q05_week_168.csv` | 8,760 | 168 | What the figure shows |
+| Figure 3, overdue flights | 08_page_data.py | Hours, and hours with a cancellation or diversion, per number of overdue flights, as in `q08_by_overdue.csv` | 8,760 | 9 | What the figure shows |
+| Figure 4, projected shift | 08_page_data.py | The hours inside the figure's axes are grouped into squares of 20 by 20 estimated passengers, separately with and without a cancellation or diversion: each hour goes to the nearest multiple of 20 both ways, so it moves by up to 10. The 70 hours outside are counted. The band medians use every hour, 2 decimals, as in the two `q09_by_shift_band` tables | 8,760 (8,690 inside) | 4,747 squares and 20 medians | The analyst's plan: at most about 5,000 points in a view the reader works with |
+| Figure 5, November | 08_page_data.py | Hours, and hours with a cancellation or diversion, per date, as in `q10_nov_daily.csv` | 720 | 30 | What the figure shows |
+| Figure 6, correlations | 08_page_data.py | Pearson correlations of 10 variables, 4 decimals, as in `correlation_matrix.csv` | 8,760 | 100 correlations | What the figure shows |
+| Figures 7 and 8, Model 1 | 08_page_data.py | Actual and predicted gap of every hour, stored once for both figures. Not sampled, not rounded | 8,760 | 8,760 | The points take 317 KB, small enough to keep them all |
+| Figure 9, Model 2 | 08_page_data.py | Hours per step of 0.05 in predicted probability; and every hour's probability, not rounded, with hours of the same probability and outcome stored once with their number. The 365 probabilities of 0 that come out as a trace of computer arithmetic are stored as 0, as in `model2_fit.csv` | 8,760 | 2,440 probabilities and 62 bars | What the figure shows |
+| Explorer | 08_page_data.py | Per month, day of the week and hour of the day: the hours, the sum of the gap (not rounded), the hours short of schedule and the hours with a cancellation or diversion | 8,760 | 2,016 | Sums give the exact mean and shares for any selection |

@@ -24,7 +24,7 @@ Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
 |---|---|
 | Static report (PDF) | [report/Arrival_Vegas.pdf](report/Arrival_Vegas.pdf) |
 | Static report source (Overleaf) | [report/static/report.tex](report/static/report.tex), with its three appendix files and nine figures in the same folder |
-| Interactive report | **[PLACEHOLDER: not built yet]** It will be [docs/index.html](docs/index.html), which now only says "coming soon" |
+| Interactive report | **[PLACEHOLDER: in progress]** [docs/index.html](docs/index.html) has its text and its data; the nine figures and the explorer are still empty placeholders |
 | Presentation slides | **[PLACEHOLDER: not built yet]** They will be in [presentation/](presentation/) |
 | Presentation recording | **[PLACEHOLDER: not recorded yet]** |
 
@@ -91,13 +91,13 @@ git status
 
 It should say there is nothing to commit. That means every table, every figure and the processed data came out byte for byte the same as the files in this repository.
 
-**The figures use the Arial font.** On a computer without Arial they are drawn in another font, so the figure files may not match byte for byte. The tables and the processed data do not depend on it.
+**The figures use the Arial font.** On a computer without Arial they are drawn in another font, so the figure files may not match byte for byte. The tables and the processed data do not depend on it. The model predictions stored in the interactive report are not rounded, so on another kind of computer their last digits may differ.
 
 **To run it again without downloading:** `python3 scripts/run_all.py --skip-download`. It first checks that every raw file is there and matches its recorded checksum.
 
 ## If step 3 stops with a checksum message
 
-The download happens in step 3, when the master script runs `scripts/01_download.py`, shown as "[2 of 8]". The script compares most files with the checksum recorded when I downloaded them, and stops if one differs. Three files change with every download, so they are not compared this way: [documentation/data_provenance.md](documentation/data_provenance.md) names them and says why. If it stops, there are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
+The download happens in step 3, when the master script runs `scripts/01_download.py`, shown as "[2 of 9]". The script compares most files with the checksum recorded when I downloaded them, and stops if one differs. Three files change with every download, so they are not compared this way: [documentation/data_provenance.md](documentation/data_provenance.md) names them and says why. If it stops, there are two likely reasons: BTS or OPM has updated the page since my download, or the file arrived damaged. The message names the file. Run the master script once more, then use this table.
 
 | The file named in the message | Second try | What it means |
 |---|---|---|
@@ -135,6 +135,7 @@ In step 5, `git status` will then list `documentation/data_provenance.md`, and p
 | [05_explore.py](scripts/05_explore.py) | Summary tables for the 12 sub-questions, the correlation matrix, and the evidence for the candidate predictors | The processed file; `data/raw/` for one table | `q01` to `q12`, `correlation_` and `predictor_evidence` tables in `output/tables/` |
 | [06_figures.py](scripts/06_figures.py) | The correlation heat map (two sizes) and the figures for sub-questions 3, 5, 8, 9 and 10 | The processed file | `correlation_heatmap`, `correlation_heatmap_report`, `q03`, `q05`, `q08`, `q09` and `q10` figures in `output/figures/`, as PNG and PDF |
 | [07_models.py](scripts/07_models.py) | The two linear regressions of `model_plan.md`: the passenger gap, and whether any flight is cancelled or diverted | The processed file; `documentation/codebook.md` | `model1_`, `model2_` and `model_` tables in `output/tables/`; `model1_` and `model2_` figures in `output/figures/` |
+| [08_page_data.py](scripts/08_page_data.py) | The data each view of the interactive report needs, checked against the tables and written into a marked block inside the page; stops if the page would load anything from the internet | The processed file; `output/tables/`; `figure_colours.css` in `output/figures/` | The data block in `docs/index.html` |
 | [raw_files.py](scripts/raw_files.py) | A helper, not a step: how scripts 01, 02 and 03 find and check the raw files | `data/raw/`; `documentation/data_provenance.md` | Nothing |
 
 ## Folders
@@ -151,7 +152,7 @@ output/figures/      figures, as PNG and PDF
 documentation/       see below
 report/              the static report, as a PDF
 report/static/       its LaTeX source, for Overleaf
-docs/                the interactive report (placeholder)
+docs/                the interactive report: one HTML file (in progress)
 presentation/        slides and the link to the recording (placeholder)
 .githooks/           an optional check that keeps files over 50 MB out of commits;
                      turn it on with: git config core.hooksPath .githooks
