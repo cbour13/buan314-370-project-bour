@@ -6,15 +6,16 @@ Reads data/raw as text (values exactly as written), keeps the rows the project u
 column, checks for problems, and writes documentation/data_audit.md. Changes nothing in data/raw and
 saves no data file. Nothing here is random.
 """
-import codecs, csv, glob, os, re, sys, time, zipfile
+import codecs, csv, glob, io, os, re, sys, time
 from html.parser import HTMLParser
 import numpy as np
 import pandas as pd
 import pyarrow as pa, pyarrow.csv as pv, pyarrow.compute as pc
 
+import raw_files  # finds the T-100 zip, whatever BTS named it, and checks its data file
+
 RAW = "data/raw"
 OUT = sys.argv[1] if len(sys.argv) > 1 else "documentation/data_audit.md"
-T100_ZIP = f"{RAW}/T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip"
 ON_FL = f"{RAW}/BTS_ontime_field_list_DL_SelectFields_FGJ.html"
 T_FL = f"{RAW}/BTS_T100_field_list_DL_SelectFields_FIM.html"
 LAS_ID = "12889"
@@ -151,8 +152,8 @@ NK = len(K)
 kept_by_month = K._src.value_counts()
 
 # ---------------------------------------------------------------- 3. T-100: read as text, keep CLASS F into LAS
-zf = zipfile.ZipFile(T100_ZIP); tname = zf.namelist()[0]; traw = zf.read(tname)
-T = pd.read_csv(T100_ZIP, dtype=str, keep_default_na=False)
+tname = raw_files.T100_MEMBER; traw = raw_files.read_t100()
+T = pd.read_csv(io.BytesIO(traw), dtype=str, keep_default_na=False)
 T_HAS_QUOTES = b'"' in traw
 TF = T[T.CLASS == "F"]
 TT = T[(T.CLASS == "F") & (T.DEST_AIRPORT_ID == LAS_ID)].reset_index(drop=True)
@@ -502,7 +503,7 @@ m = fd.isna()
 problem("date", "On-time", "FlightDate not a valid yyyy-mm-dd date", m.sum(), ex=exo(m, []), base=ON)
 m = (fd < "2024-12-01") | (fd > "2025-12-31")
 problem("date", "On-time", "FlightDate outside 1 December 2024 to 31 December 2025", m.sum(), ex=exo(m, []), base=ON)
-cal = {"Year": fd.dt.year, "Quarter": fd.dt.quarter, "Month": fd.dt.month, "DayofMonth": fd.dt.day, "DayOfWeek": fd.dt.dayofweek + 1}
+cal = {"Year": fd.dt.year, "Quarter": fd.dt.quarter, "Month": fd.dt.month, "DayofMonth": fd.dt.day, "DayOfWeek": fd.dt.day_of_week + 1}
 for c, v in cal.items():
     m = fd.notna() & (num(K[c]) != v)
     problem("date", "On-time", f"`{c}` not matching FlightDate" + (" (L_WEEKDAYS: 1 = Monday … 7 = Sunday)" if c == "DayOfWeek" else ""),

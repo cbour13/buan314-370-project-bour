@@ -1,48 +1,66 @@
-"""01_download.py: download the raw data and record where it came from.
+"""01_download.py: get the raw data, and check every file against its recorded checksum.
 
 Run it from anywhere:   python3 scripts/01_download.py
 
 What it does, in order:
-1. Downloads the 13 BTS on-time zip files (December 2024 to December 2025)
-   into data/raw/, under BTS's own file names. A zip that is already in
-   data/raw/ is never downloaded again and never overwritten. If its checksum
-   no longer matches the one recorded the first time, the script stops.
-2. Saves copies of the data dictionaries into data/raw/: the two BTS
-   field-list pages, the BTS lookup tables (airports, airport IDs,
-   cancellation codes, weekdays, airline IDs, unique carrier codes, service
-   class) and the OPM federal-holiday page and calendar file. A copy that
-   already exists is kept as it is.
-3. Measures every data file: size, SHA-256 checksum (a fingerprint that
-   changes if the file changes), rows and columns. For each month it compares
-   the CSV inside the downloaded zip with the CSV the analyst downloaded
-   earlier. It only reports differences and replaces nothing.
-4. Writes these facts into documentation/data_provenance.md, between marker
-   lines. Everything else in that file is left alone.
+1. Creates data/raw/ if it is missing.
+2. Downloads the 13 BTS on-time zip files (December 2024 to December 2025),
+   under BTS's own file names, and unzips the CSV in each one, which is what
+   the later steps read.
+3. Saves copies of the data dictionaries: the two BTS field-list pages, the BTS
+   lookup tables (airports, airport IDs, cancellation codes, weekdays, airline
+   IDs, unique carrier codes, service class) and the OPM federal-holiday page
+   and calendar file.
+4. Looks for the T-100 zip in data/raw/ (any name that fits BTS's pattern). If
+   there is none, it fills in the BTS form with the project's field choices.
+   The file is kept only if its data file has the recorded number of rows and
+   the recorded checksum; BTS sometimes sends an incomplete file. Otherwise the
+   script stops and prints the steps for downloading it by hand.
+5. Checks. Each data file is compared with the SHA-256 checksum recorded in
+   documentation/data_provenance.md, and the script stops at the first one that
+   differs. The two field-list pages and the holiday calendar change with every
+   download, so they are not compared as a whole; the 11 holiday dates are
+   checked instead.
 
-The script never edits, renames or deletes a file in data/raw/. It holds no
-passwords or keys: every source is public. All paths are relative to the
-project folder, found from where this script sits.
+A file that is already in data/raw/ is never downloaded again, overwritten,
+edited, renamed or deleted. A download that fails its check is not kept.
+
+A recorded checksum is never changed by a normal run, and a normal run does not
+write to documentation/data_provenance.md once it holds the checksums.
+
+Options
+  --verify-only            check the files that are there; no internet, nothing written
+  --raw FOLDER             with --verify-only: check another folder instead of data/raw
+  --update-record          rewrite the "Download facts" in data_provenance.md from the
+                           files in data/raw, after they have all passed their checks;
+                           refused if any recorded checksum would change or be lost
+  --replace-checksum FILE  the only way to change a recorded checksum: record the
+                           checksum FILE has now. It changes that one entry only
+
+It holds no passwords or keys: every source is public. All paths are relative
+to the project folder, found from where this script sits.
 """
 
-import csv
+import argparse
 import datetime as dt
-import hashlib
 import html
-import io
+import http.cookiejar
 import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
 
+import raw_files as rf  # the raw files' names, recorded checksums and checks
+from raw_files import holidays_from_ics, measure_csv_stream, sha256_file
+
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
-ROOT = Path(__file__).resolve().parents[1]          # the project folder
-RAW = ROOT / "data" / "raw"
-PROV = ROOT / "documentation" / "data_provenance.md"
+ROOT, RAW, PROV, MONTHS, UNUSED_MONTH = rf.ROOT, rf.RAW, rf.PROV, rf.MONTHS, rf.UNUSED_MONTH
 SCRIPT = "scripts/01_download.py"
 
 # A plain, honest name for this program, sent with every request.
@@ -50,8 +68,7 @@ HEADERS = {"User-Agent": "ArrivalGap-course-project/1.0 (Python urllib; scripted
 
 ONTIME_LANDING = "https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr"
 T100_LANDING = "https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45"
-ZIP_PATTERN = "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{y}_{m}.zip"
-MONTHS = [(2024, 12)] + [(2025, m) for m in range(1, 13)]   # 13 months, month without a leading zero
+ZIP_URL = "https://transtats.bts.gov/PREZIP/{name}"
 
 LOOKUP_URL = "https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72={code}"
 # (source, field it decodes, code in BTS's link, file name BTS gives the download)
@@ -73,11 +90,29 @@ OPM_ICS = "https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/
 OPM_FILES = [("holidays", OPM_PAGE, "OPM_federal_holidays.html"),
              ("holidays", OPM_ICS, "OPM_federal_holidays.ics")]
 
-T100_FILE = "T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip"
+ANALYST_T100_FILE = "T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip"   # the analyst's own download
 ANALYST_CSV_DATE = "19 December 2026"   # date the analyst gave for downloading the on-time CSVs
-UNUSED_MONTH = (2026, 1)
 
-problems = []   # anything that went wrong; the script exits with an error if not empty
+# The analyst's choices on the T-100 form: the names of the boxes on BTS's page
+T100_FORM = {"cboGeography": "All", "cboYear": "2025", "cboPeriod": "All"}
+T100_FIELDS = ["DEPARTURES_SCHEDULED", "DEPARTURES_PERFORMED", "SEATS", "PASSENGERS", "UNIQUE_CARRIER", "AIRLINE_ID",
+               "ORIGIN_AIRPORT_ID", "ORIGIN", "DEST_AIRPORT_ID", "DEST", "YEAR", "MONTH", "CLASS"]
+T100_BY_HAND = f"""HOW TO DOWNLOAD THE T-100 FILE BY HAND
+  1. Open {T100_LANDING}
+  2. At the top of the page set Filter Geography = All, Filter Year = 2025, Filter Period = All Months.
+  3. BTS has already ticked 8 boxes. UNTICK these two:  UniqueCarrierName  and  AircraftType.
+     Leave the other six ticked:  UniqueCarrier, OriginAirportID, Origin, DestAirportID, Dest, Month.
+  4. TICK these seven:  DepScheduled, DepPerformed, Seats, Passengers, AirlineID, Year, Class.
+     13 boxes are now ticked in the table. Leave the boxes above it (Prezipped File, % Missing in table,
+     Documentation, Terms) unticked.
+  5. Click Download. BTS sends one zip, named T_T100D_SEGMENT_US_CARRIER_ONLY_ and the date and time.
+  6. Move the zip into data/raw/. Do not unzip it; its name does not matter.
+  7. Run {SCRIPT} again. It checks that the file is complete ({rf.T100_ROWS:,} rows, about 4 MB) and stops if
+     it is not. If it is not, delete that zip and download it again: BTS sometimes sends an incomplete file."""
+
+
+class Stop(Exception):
+    """Something is wrong; the message says what, and nothing more is done."""
 
 
 def now():
@@ -89,49 +124,9 @@ def stamp(t):
     return f"{t:%Y-%m-%d %H:%M:%S %Z} ({t.astimezone(dt.timezone.utc):%H:%M:%S} UTC)"
 
 
-def ontime_csv_name(y, m):
-    return f"On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_{y}_{m}.csv"
-
-
 # ---------------------------------------------------------------------------
-# Measuring files
+# Measuring and checking files
 # ---------------------------------------------------------------------------
-def sha256_file(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def measure_csv_stream(binary):
-    """Read a CSV once: SHA-256 of its bytes, data rows (header not counted),
-    columns in the header, unnamed header columns, rows with a different
-    number of fields from the header."""
-    h = hashlib.sha256()
-
-    class Tee(io.RawIOBase):
-        def readable(self):
-            return True
-
-        def readinto(self, b):
-            data = binary.read(len(b))
-            h.update(data)
-            b[:len(data)] = data
-            return len(data)
-
-    text = io.TextIOWrapper(io.BufferedReader(Tee(), 1 << 20), encoding="latin-1", newline="")
-    reader = csv.reader(text)
-    header = next(reader)
-    rows = ragged = 0
-    for row in reader:
-        rows += 1
-        if len(row) != len(header):
-            ragged += 1
-    return {"sha256": h.hexdigest(), "rows": rows, "columns": len(header),
-            "unnamed": sum(1 for c in header if not c.strip()), "ragged": ragged}
-
-
 def measure_zip(path):
     """Checksum of the zip, and the measurements of each CSV inside it."""
     out = {"bytes": path.stat().st_size, "sha256": sha256_file(path), "members": []}
@@ -150,6 +145,30 @@ def measure_csv_file(path):
         m = measure_csv_stream(f)
     m["bytes"] = path.stat().st_size
     return m
+
+
+def check(name, sha, rec, where="data/raw", fresh=False):
+    """Compare a file's checksum with the recorded one. Stops if they differ."""
+    if name in rf.CHANGING or name not in rec or rec[name] == sha:
+        return
+    raise Stop(f"{name} in {where} does not match its recorded checksum.\n"
+               f"  recorded in documentation/data_provenance.md: {rec[name]}\n"
+               f"  this file:                                    {sha}\n"
+               + ("The download was not kept. Run the script again; if it differs again, the publisher has changed the file."
+                  if fresh else "The file is damaged, was changed, or is a different version. It was left as it is, and so was the "
+                  "record.\nTo get a clean copy, move the file out of the folder and run the script again.")
+               + f"\nOnly if you mean to accept the new version:  python3 {SCRIPT} --replace-checksum \"{name}\"")
+
+
+def check_holidays(raw):
+    """The holiday calendar changes with every download, so its 11 dates are checked, not its checksum."""
+    want = rf.recorded_holidays()
+    have = {d for d, _name in holidays_from_ics(raw / rf.HOLIDAY_FILE)}
+    if want and have != want:
+        raise Stop(f"{rf.HOLIDAY_FILE}: its 2025 holiday dates differ from the {len(want)} recorded in "
+                   f"documentation/data_provenance.md.\n  missing: {sorted(map(str, want - have)) or 'none'}\n"
+                   f"  extra:   {sorted(map(str, have - want)) or 'none'}")
+    return len(have)
 
 
 # ---------------------------------------------------------------------------
@@ -186,32 +205,68 @@ def download(url, dest, expected_name=None):
     return part, headers
 
 
+def download_t100(dest_folder):
+    """Fill in the T-100 form as the analyst did and save what BTS sends, as a .part file.
+    Returns (path of the .part file, the name BTS gave the zip)."""
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    page = opener.open(urllib.request.Request(T100_LANDING, headers=HEADERS), timeout=120).read().decode("utf-8", "replace")
+    form = {}
+    for tag in re.findall(r'<input[^>]*type="hidden"[^>]*>', page):   # BTS's own hidden fields, sent back as they came
+        name, value = re.search(r'name="(__[^"]+)"', tag), re.search(r'value="([^"]*)"', tag)
+        if name:
+            form[name.group(1)] = html.unescape(value.group(1)) if value else ""
+    missing = [f for f in [*T100_FORM, *T100_FIELDS] if f'name="{f}"' not in page]
+    if missing or not form:
+        raise RuntimeError("BTS's form page is not as expected" + (f" (no {', '.join(missing)})" if missing else ""))
+    form.update(T100_FORM, **{f: "on" for f in T100_FIELDS}, btnDownload="Download")
+    req = urllib.request.Request(T100_LANDING, data=urllib.parse.urlencode(form).encode(),
+                                 headers={**HEADERS, "Referer": T100_LANDING})
+    with opener.open(req, timeout=600) as r:
+        m = re.search(r'filename="?([^";]+)', r.headers.get("Content-Disposition") or "")
+        if not m or not Path(m.group(1)).match(rf.T100_PATTERN):
+            raise RuntimeError("BTS did not send a T-100 zip")
+        name = Path(m.group(1)).name
+        part = dest_folder / (name + ".part")
+        part.write_bytes(r.read())
+    return part, name
+
+
+def get_t100(rec):
+    """The T-100 zip in data/raw, or a new download of it. Stops, with the steps by hand, if neither is good."""
+    for p in sorted(RAW.glob(rf.T100_PATTERN)):
+        problem = rf.t100_problem(p, rec.get(rf.T100_MEMBER, ""))
+        if problem is None:
+            check(p.name, sha256_file(p), rec)      # the analyst's own zip has a recorded checksum too
+            return p, "already present; not downloaded again"
+        raise Stop(f"{p.name} in data/raw cannot be used: {problem}.\nMove it out of the folder, then run the script "
+                   f"again or follow these steps.\n\n{T100_BY_HAND}")
+    print("  T-100: filling in BTS's form (about half a minute)", flush=True)
+    try:
+        part, name = download_t100(RAW)
+    except Exception as e:
+        raise Stop(f"the T-100 file could not be downloaded by the script: {e}.\n\n{T100_BY_HAND}") from None
+    problem = rf.t100_problem(part, rec.get(rf.T100_MEMBER, ""))
+    if problem:
+        part.unlink()   # our own rejected temporary file, not a raw file
+        raise Stop(f"BTS sent a T-100 file, but {problem}. It was not kept.\n\n{T100_BY_HAND}")
+    os.replace(part, RAW / name)
+    return RAW / name, "downloaded by this run"
+
+
 # ---------------------------------------------------------------------------
-# The provenance file: read the checksums recorded last time, write new blocks
+# The provenance file: write new blocks (only when asked, or when it holds no checksums yet)
 # ---------------------------------------------------------------------------
 BEGIN = "<!-- BEGIN {key}: written by scripts/01_download.py; edit the script, not this block -->"
 END = "<!-- END {key} -->"
 KEYS = ["ontime", "t100", "holidays"]
 
-
-def recorded_checksums():
-    """File name -> SHA-256, from the file tables written on an earlier run."""
-    if not PROV.exists():
-        return {}
-    found = {}
-    for line in PROV.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"\| `([^`]+)` \|.*?`([0-9a-f]{64})`", line)
-        if m:
-            found.setdefault(m.group(1), m.group(2))
-    return found
-
-
 SKELETON = """# Data Provenance
 
 Where each source came from and how it was obtained, one section per source.
-The parts between the marker lines are written by `scripts/01_download.py` and
-are rewritten each time it runs. Everything else is written by hand from the
-publishers' pages.
+The parts between the marker lines are written by `scripts/01_download.py`, but
+only when it is run with `--update-record` or `--replace-checksum`; a normal run
+reads the checksums here and changes nothing. Everything else is written by hand
+from the publishers' pages.
 
 ## 1. On-time data: Reporting Carrier On-Time Performance (1987-present)
 
@@ -227,7 +282,8 @@ publishers' pages.
 """
 
 
-def write_provenance(blocks):
+def provenance_text(blocks):
+    """The provenance file with new blocks between its marker lines. Nothing is written here."""
     wrapped = {k: f"{BEGIN.format(key=k)}\n\n{blocks[k].strip()}\n\n{END.format(key=k)}" for k in KEYS}
     text = PROV.read_text(encoding="utf-8") if PROV.exists() else ""
     if all(BEGIN.format(key=k) in text for k in KEYS):
@@ -240,7 +296,29 @@ def write_provenance(blocks):
                for line in text.splitlines()):
             raise RuntimeError("data_provenance.md has content but no marker lines; not overwriting it")
         text = SKELETON.format(**wrapped)
-    PROV.write_text(text, encoding="utf-8")
+    return text
+
+
+def replace_checksum(name, rec):
+    """Record the checksum (and size) a file has now, in its own row of the provenance file and nowhere else."""
+    if name not in rec or name == rf.T100_MEMBER:
+        raise Stop(f"{name} has no recorded checksum of its own to replace.")
+    path = RAW / name
+    if not path.exists():
+        raise Stop(f"{name} is not in data/raw, so there is no new checksum to record.")
+    new = sha256_file(path)
+    if new == rec[name]:
+        print(f"{name} already matches its recorded checksum; nothing was changed.")
+        return
+    lines = PROV.read_text(encoding="utf-8").splitlines(keepends=True)
+    rows = [i for i, line in enumerate(lines) if line.startswith(f"| `{name}` |") and f"`{rec[name]}`" in line]
+    if len(rows) != 1:
+        raise Stop(f"{name} should have one row with its checksum in {PROV.relative_to(ROOT)}, but has {len(rows)}. Nothing was changed.")
+    row = lines[rows[0]].replace(f"`{rec[name]}`", f"`{new}`")
+    lines[rows[0]] = re.sub(r"\| [\d,]+ \| `" + new, f"| {path.stat().st_size:,} | `{new}", row)
+    PROV.write_text("".join(lines), encoding="utf-8")
+    print(f"Replaced one recorded checksum, as asked: {name}\n  recorded: {rec[name]}\n  now:      {new}\n"
+          "No other entry was changed. The other facts in its row (when it was saved, its rows) are as before.")
 
 
 def fmt_cols(m):
@@ -254,7 +332,7 @@ def fmt_rc(m):
 
 
 # ---------------------------------------------------------------------------
-# Holidays: read the 2025 table from the saved OPM page, and the calendar file
+# Holidays: the 2025 table on the saved OPM page
 # ---------------------------------------------------------------------------
 def holidays_from_page(path):
     t = path.read_text(encoding="utf-8", errors="replace")
@@ -274,138 +352,171 @@ def holidays_from_page(path):
     return out
 
 
-def holidays_from_ics(path):
-    raw = path.read_text(encoding="utf-8", errors="replace").replace("\r\n ", "").replace("\n ", "")
-    out = []
-    for ev in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", raw, flags=re.S):
-        d = re.search(r"DTSTART[^:\n]*:(\d{8})", ev)
-        s = re.search(r"SUMMARY[^:\n]*:(.*)", ev)
-        if d and d.group(1).startswith("2025"):
-            out.append((dt.datetime.strptime(d.group(1), "%Y%m%d").date(), s.group(1).strip() if s else ""))
-    return sorted(out)
-
-
 # ---------------------------------------------------------------------------
-# Main
+# Getting each file
 # ---------------------------------------------------------------------------
-def fetch_if_missing(url, name, rec, expected_name=None):
-    """Save url as data/raw/name unless it is already there. Returns a status dict."""
+def fetch(url, name, rec, expected_name=None):
+    """data/raw/name: checked if it is there, downloaded and then checked if it is not."""
     dest = RAW / name
     st = {"name": name, "url": url}
     if dest.exists():
         st["status"] = "already present; not downloaded again"
+        st["sha256"] = sha256_file(dest)
+        check(name, st["sha256"], rec)
     else:
         try:
-            part, headers = download(url, dest, expected_name)
-            os.replace(part, dest)
-            st.update(status="downloaded by this run", headers=headers)
+            part, st["headers"] = download(url, dest, expected_name)
         except Exception as e:
-            problems.append(f"{name}: {e}")
-            st["status"] = f"FAILED: {e}"
-            return st
+            raise Stop(f"{name} could not be downloaded: {e}\nThe files already saved are kept; run the script again "
+                       "to continue.") from None
+        st["sha256"] = sha256_file(part)
+        try:
+            check(name, st["sha256"], rec, "the new download", fresh=True)
+        except Stop:
+            part.unlink()   # our own rejected temporary file, not a raw file
+            raise
+        os.replace(part, dest)
+        st["status"] = "downloaded by this run"
     st["bytes"] = dest.stat().st_size
-    st["sha256"] = sha256_file(dest)
     st["saved"] = dt.datetime.fromtimestamp(dest.stat().st_mtime).astimezone()
-    if name in rec and rec[name] != st["sha256"]:
-        problems.append(f"{name}: checksum differs from the one recorded earlier")
-        st["status"] += "; CHECKSUM DIFFERS FROM THE RECORDED ONE"
+    print(f"  {name}: {st['status']}", flush=True)
     return st
 
 
-def main():
-    started = now()
-    rec = recorded_checksums()
-    print(f"Run started {stamp(started)}; {len(rec)} checksums recorded earlier")
+def unzip_csv(y, m, rec):
+    """The month's CSV in data/raw: checked if it is there, taken out of the zip if it is not."""
+    name = rf.csv_name(y, m)
+    dest = RAW / name
+    if dest.exists():
+        check(name, sha256_file(dest), rec)
+        return
+    part = dest.with_name(name + ".part")
+    with zipfile.ZipFile(RAW / rf.zip_name(y, m)) as z, z.open(name) as src, open(part, "wb") as out:
+        for chunk in iter(lambda: src.read(1 << 20), b""):
+            out.write(chunk)
+    try:
+        check(name, sha256_file(part), rec, "the zip", fresh=True)
+    except Stop:
+        part.unlink()       # our own rejected temporary file, not a raw file
+        raise
+    os.replace(part, dest)
+    print(f"  {name}: unzipped", flush=True)
 
-    # 1. The 13 on-time zips -------------------------------------------------
-    zips = []
-    for y, m in MONTHS:
-        url = ZIP_PATTERN.format(y=y, m=m)
-        name = url.rsplit("/", 1)[1]
-        dest = RAW / name
-        st = {"y": y, "m": m, "name": name, "url": url}
-        try:
-            with request(url, "HEAD") as r:   # asks for the file's facts, not the file
-                st["server"] = {k: r.headers.get(k) for k in ("Content-Length", "Last-Modified", "ETag")}
-        except Exception as e:
-            st["server"] = {"error": str(e)}
-        if dest.exists():
-            st["status"] = "already present; not downloaded again"
-            st["measure"] = measure_zip(dest)
-            if name in rec and rec[name] != st["measure"]["sha256"]:
-                problems.append(f"{name}: checksum differs from the one recorded earlier")
-                st["status"] += "; CHECKSUM DIFFERS FROM THE RECORDED ONE"
-        else:
-            try:
-                part, headers = download(url, dest)
-                st["measure"] = measure_zip(part)     # checks the zip before it gets its final name
-                os.replace(part, dest)
-                st["status"] = "downloaded by this run"
-            except Exception as e:
-                problems.append(f"{name}: {e}")
-                st["status"] = f"FAILED: {e}"
-                zips.append(st)
-                continue
-        st["saved"] = dt.datetime.fromtimestamp(dest.stat().st_mtime).astimezone()
-        zips.append(st)
-        print(f"  {name}: {st['status']}")
 
-    # 2. Dictionary copies and the holiday files ----------------------------
-    dicts = []
-    for src, url, name in PAGES:
-        dicts.append((src, "field list", fetch_if_missing(url, name, rec)))
-    for src, field, code, name in LOOKUPS:
-        dicts.append((src, f"lookup table for `{field}`", fetch_if_missing(LOOKUP_URL.format(code=code), name, rec, name)))
-    opm = [fetch_if_missing(url, name, rec) for _src, url, name in OPM_FILES]
-    for src, what, st in dicts:
-        if st["name"].endswith(".csv") and "sha256" in st:
+def verify(raw, rec):
+    """Check the files in a folder: no internet, nothing written. Stops at the first file that differs."""
+    if not rec:
+        raise Stop("documentation/data_provenance.md holds no checksums to compare with.")
+    needed = [rf.zip_name(y, m) for y, m in MONTHS] + [rf.csv_name(y, m) for y, m in MONTHS] \
+        + [name for *_x, name in PAGES] + [name for *_x, name in LOOKUPS] + [name for *_x, name in OPM_FILES]
+    missing, checked = [], 0
+    for name in needed + [rf.csv_name(*UNUSED_MONTH)]:
+        path = raw / name
+        if not path.exists():
+            missing += [name] if name in needed else []      # January 2026 may be absent: no step needs it
+        elif name not in rf.CHANGING:
+            if name not in rec:
+                raise Stop(f"{name} has no recorded checksum in documentation/data_provenance.md.")
+            check(name, sha256_file(path), rec, str(raw))
+            checked += 1
+    zips = sorted(raw.glob(rf.T100_PATTERN))
+    for p in zips:
+        check(p.name, sha256_file(p), rec, str(raw))    # only the analyst's own zip has a recorded checksum
+        problem = rf.t100_problem(p)
+        if problem:
+            raise Stop(f"{p.name} in {raw} cannot be used: {problem}.\n\n{T100_BY_HAND}")
+    if not zips:
+        missing.append(f"the T-100 zip ({rf.T100_PATTERN})")
+    if missing:
+        raise Stop(f"missing from the raw files ({len(missing)}):\n  " + "\n  ".join(missing)
+                   + f"\nRun  python3 {SCRIPT}  to get them.")
+    n = check_holidays(raw)
+    print(f"Raw files verified: {checked} match their recorded checksums, the T-100 data file has {rf.T100_ROWS:,} rows and "
+          f"the recorded checksum, and the holiday calendar has the {n} recorded dates.")
+
+
+def server_facts(url, old):
+    """The date BTS gives for its copy of a zip; the date recorded before, if BTS does not answer."""
+    try:
+        with request(url, "HEAD") as r:
+            return r.headers.get("Last-Modified") or old
+    except Exception:
+        return old
+
+
+def update_record(started, rec, zips, dicts, opm, t100_path):
+    """Measure every file and rewrite the Download facts in the provenance file."""
+    text = PROV.read_text(encoding="utf-8") if PROV.exists() else ""
+    for z in zips:
+        z["measure"] = measure_zip(RAW / z["name"])
+        old = re.search(re.escape(z["url"]) + r" \| ([^|]+?) \|", text)
+        z["server"] = {"Last-Modified": server_facts(z["url"], old.group(1) if old else None)}
+    for _src, _what, st in dicts:
+        if st["name"].endswith(".csv"):
             st["measure"] = measure_csv_file(RAW / st["name"])
-        print(f"  {st['name']}: {st['status']}")
-    for st in opm:
-        print(f"  {st['name']}: {st['status']}")
-
-    # 3. The analyst's CSVs and the T-100 zip --------------------------------
-    analyst = []
-    for y, m in MONTHS + [UNUSED_MONTH]:
-        p = RAW / ontime_csv_name(y, m)
-        if p.exists():
-            meas = measure_csv_file(p)
-            if p.name in rec and rec[p.name] != meas["sha256"]:
-                problems.append(f"{p.name}: checksum differs from the one recorded earlier")
-            analyst.append({"y": y, "m": m, "name": p.name, "measure": meas})
-        else:
-            analyst.append({"y": y, "m": m, "name": p.name, "measure": None})
-    t100 = None
-    tp = RAW / T100_FILE
-    if tp.exists():
-        t100 = measure_zip(tp)
-        if T100_FILE in rec and rec[T100_FILE] != t100["sha256"]:
-            problems.append(f"{T100_FILE}: checksum differs from the one recorded earlier")
-    else:
-        problems.append(f"{T100_FILE}: not found in data/raw")
-
-    # Anything else in data/raw that this script does not account for
-    known = {z["name"] for z in zips} | {a["name"] for a in analyst} | {T100_FILE} \
+    analyst = [{"y": y, "m": m, "name": rf.csv_name(y, m),
+                "measure": measure_csv_file(RAW / rf.csv_name(y, m)) if (RAW / rf.csv_name(y, m)).exists() else None}
+               for y, m in MONTHS + [UNUSED_MONTH]]
+    t100 = dict(measure_zip(t100_path), name=t100_path.name)
+    page_h = holidays_from_page(RAW / "OPM_federal_holidays.html")
+    ics_h = holidays_from_ics(RAW / rf.HOLIDAY_FILE)
+    known = {z["name"] for z in zips} | {a["name"] for a in analyst} | {t100_path.name} \
         | {st["name"] for _s, _w, st in dicts} | {st["name"] for st in opm}
     others = sorted(p.name for p in RAW.iterdir() if p.is_file() and p.name not in known
                     and p.name not in (".DS_Store", ".gitkeep"))
+    new = provenance_text(build_blocks(started, now(), zips, dicts, analyst, t100, opm, page_h, ics_h, others))
+    after = rf.checksums_in(new)
+    lost = [name for name, sha in rec.items() if after.get(name) != sha]
+    if lost:
+        raise Stop("the record was not updated, because these recorded checksums would change or be lost:\n  "
+                   + "\n  ".join(lost) + "\nThe record describes the analyst's own files. A new copy of the project does not need to update it.")
+    PROV.write_text(new, encoding="utf-8")
+    print(f"Updated {PROV.relative_to(ROOT)}: {len(after)} checksums recorded, none of the earlier {len(rec)} changed.")
 
-    # 4. Holidays ------------------------------------------------------------
-    page_h, ics_h = [], []
-    try:
-        page_h = holidays_from_page(RAW / "OPM_federal_holidays.html")
-        ics_h = holidays_from_ics(RAW / "OPM_federal_holidays.ics")
-    except Exception as e:
-        problems.append(f"holidays: {e}")
 
-    finished = now()
-    write_provenance(build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics_h, others))
-    print(f"Run finished {stamp(finished)}; wrote {PROV.relative_to(ROOT)}")
-    if others:
-        print("Files in data/raw that the script does not account for:", ", ".join(others))
-    if problems:
-        print("PROBLEMS:\n  " + "\n  ".join(problems))
-        sys.exit(1)
+def main():
+    ap = argparse.ArgumentParser(description="Download the raw data and check it against the recorded checksums.")
+    ap.add_argument("--verify-only", action="store_true", help="check the files that are there; no internet, nothing written")
+    ap.add_argument("--raw", type=Path, metavar="FOLDER", help="with --verify-only: the folder to check (default data/raw)")
+    ap.add_argument("--update-record", action="store_true", help="rewrite the Download facts in data_provenance.md")
+    ap.add_argument("--replace-checksum", metavar="FILE", help="record the checksum FILE has now, in place of the recorded one")
+    a = ap.parse_args()
+    if a.raw and not a.verify_only:
+        ap.error("--raw can only be used with --verify-only")
+    if a.verify_only + a.update_record + bool(a.replace_checksum) > 1:
+        ap.error("use only one of --verify-only, --update-record and --replace-checksum")
+
+    started = now()
+    rec = rf.recorded_checksums()
+    if a.verify_only:
+        return verify((a.raw or RAW).resolve(), rec)
+    if a.replace_checksum:
+        return replace_checksum(Path(a.replace_checksum).name, rec)
+    print(f"Run started {stamp(started)}; {len(rec)} checksums are recorded")
+    RAW.mkdir(parents=True, exist_ok=True)
+    zips = []
+    for y, m in MONTHS:
+        name = rf.zip_name(y, m)
+        zips.append(dict(fetch(ZIP_URL.format(name=name), name, rec), y=y, m=m))
+        unzip_csv(y, m, rec)
+    unused = RAW / rf.csv_name(*UNUSED_MONTH)
+    if unused.exists():
+        check(unused.name, sha256_file(unused), rec)
+    dicts = [(src, "field list", fetch(url, name, rec)) for src, url, name in PAGES]
+    dicts += [(src, f"lookup table for `{field}`", fetch(LOOKUP_URL.format(code=code), name, rec, name))
+              for src, field, code, name in LOOKUPS]
+    opm = [fetch(url, name, rec) for _src, url, name in OPM_FILES]
+    n = check_holidays(RAW)
+    t100_path, status = get_t100(rec)
+    print(f"  {t100_path.name}: {status}")
+    print(f"Every file matches its recorded checksum; the holiday calendar has the {n} recorded dates."
+          if rec else "No checksums were recorded yet; recording them now.")
+    if a.update_record or not rec:
+        update_record(started, rec, zips, dicts, opm, t100_path)
+
+
+RULE = ("- **How the files are checked:** each run compares every data file with the SHA-256 checksum recorded here and stops if one "
+        "differs. A normal run never changes a recorded checksum; that needs the option `--replace-checksum`. {files}")
 
 
 def file_row(st, extra=""):
@@ -414,15 +525,18 @@ def file_row(st, extra=""):
 
 
 def build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics_h, others):
-    run = f"Last run of `{SCRIPT}`: started {stamp(started)}, finished {stamp(finished)}."
+    run = f"Record last updated by `{SCRIPT}`: started {stamp(started)}, finished {stamp(finished)}."
     by_month = {(a["y"], a["m"]): a for a in analyst}
 
     # ---- on-time ----
     L = ["### Download facts", "", run, "",
          f"- **Landing page and field list:** {ONTIME_LANDING}",
-         f"- **Address of each monthly zip:** `{ZIP_PATTERN.format(y='YYYY', m='M')}`, with the month written without a leading zero.",
+         f"- **Address of each monthly zip:** `{ZIP_URL.format(name=rf.zip_name('YYYY', 'M'))}`, with the month written without a leading zero.",
          "- **How obtained:** the 13 zips, December 2024 to December 2025, were downloaded by the script. "
-         f"The 14 unzipped CSVs were downloaded by the analyst on {ANALYST_CSV_DATE} (the date the analyst gives; no time was recorded).",
+         f"The 14 unzipped CSVs were downloaded by the analyst on {ANALYST_CSV_DATE} (the date the analyst gives; no time was recorded). "
+         "In a new copy of the project the script unzips the 13 CSVs from the zips; the comparison below shows they are the same files.",
+         RULE.format(files="The field-list page `" + rf.CHANGING[0] + "` changes with every download (BTS writes new session codes into it), "
+                     "so it is not compared as a whole. The checksum below is that of the analyst's copy."),
          "", "#### Zip files downloaded by the script", "",
          "Saved = when the file was written to `data/raw`. BTS Last-Modified = the date BTS's server gives for its copy.",
          "", "| Month | Address | BTS Last-Modified | Rows × columns of the CSV inside |", "|---|---|---|---|"]
@@ -475,12 +589,18 @@ def build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics
     # ---- T-100 ----
     L = ["### Download facts", "", run, "",
          f"- **Landing page and field list:** {T100_LANDING}",
-         "- **How obtained:** by hand, through the form on the landing page; BTS builds the file on request, so the script cannot download it. "
+         "- **How obtained:** by hand, through the form on the landing page; BTS builds the file on request. "
          "The analyst's steps, on 21 December 2026: Geography = All, Year = 2025, Period = All Months; fields Passengers, DepPerformed, "
          "DepScheduled, Seats, AirlineID, UniqueCarrier, OriginAirportID, Origin, DestAirportID, Dest, Year, Month, Class; then download. "
-         f"BTS named the file `{T100_FILE}`; the script only measures it.", ""]
+         f"BTS named the file `{ANALYST_T100_FILE}`.",
+         "- **In a new copy of the project:** the script fills in the same form with the same choices. BTS puts the date and time in the "
+         f"zip's name, so any zip named `{rf.T100_PATTERN}` is accepted, but only if its data file has {rf.T100_ROWS:,} rows and the "
+         "checksum recorded below. BTS sometimes sends an incomplete file. If the script stops, it prints the steps by hand; they are in "
+         "the README too.",
+         RULE.format(files="The field-list page `" + rf.CHANGING[1] + "` changes with every download (BTS writes new session codes into it), "
+                     "so it is not compared as a whole. The checksum below is that of the analyst's copy."), ""]
     if t100:
-        L += ["| File | Bytes | SHA-256 |", "|---|---:|---|", f"| `{T100_FILE}` | {t100['bytes']:,} | `{t100['sha256']}` |", "",
+        L += ["| File | Bytes | SHA-256 |", "|---|---:|---|", f"| `{t100['name']}` | {t100['bytes']:,} | `{t100['sha256']}` |", "",
               "| File inside the zip | Bytes | SHA-256 | Rows × columns |", "|---|---:|---|---|"]
         for x in t100["members"]:
             if "rows" in x:
@@ -488,7 +608,7 @@ def build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics
             else:
                 L.append(f"| {x['name']} | {x['bytes']:,} | – | – |")
     else:
-        L.append(f"**`{T100_FILE}` was not found in data/raw.**")
+        L.append("**No T-100 zip was found in data/raw.**")
     L += ["", "#### Data dictionary copies", "", "| File | What it is | Address | Bytes | SHA-256 | Saved | Rows × columns |",
           "|---|---|---|---:|---|---|---|"]
     for src, what, st in dicts:
@@ -508,7 +628,10 @@ def build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics
     # ---- holidays ----
     L = ["### Download facts", "", run, "",
          f"- **Page:** {OPM_PAGE}", f"- **Calendar file linked from the page:** {OPM_ICS}",
-         "- **How obtained:** downloaded by the script.", "",
+         "- **How obtained:** downloaded by the script.",
+         RULE.format(files="The calendar file `" + rf.HOLIDAY_FILE + "` changes with every download (OPM writes new time stamps and codes into "
+                     "it), so it is not compared as a whole. The script checks its 2025 holiday dates against the 11 dates in the table below "
+                     "instead. The checksum below is that of the analyst's copy."), "",
          "| File | Bytes | SHA-256 | Saved | This run |", "|---|---:|---|---|---|"]
     for st in opm:
         L.append(file_row(st))
@@ -526,10 +649,11 @@ def build_blocks(started, finished, zips, dicts, analyst, t100, opm, page_h, ics
 
     if others:
         ontime += "\n\n**Other files in `data/raw` not covered by this script:** " + ", ".join(f"`{o}`" for o in others)
-    if problems:
-        ontime += "\n\n**Problems on the last run:** " + "; ".join(problems)
     return {"ontime": ontime, "t100": t100_block, "holidays": holidays}
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Stop as e:
+        sys.exit(f"\nSTOPPED: {e}")

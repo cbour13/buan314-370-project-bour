@@ -1,9 +1,10 @@
 # Data Provenance
 
 Where each source came from and how it was obtained, one section per source.
-The parts between the marker lines are written by `scripts/01_download.py` and
-are rewritten each time it runs. Everything else is written by hand from the
-publishers' pages.
+The parts between the marker lines are written by `scripts/01_download.py`, but
+only when it is run with `--update-record` or `--replace-checksum`; a normal run
+reads the checksums here and changes nothing. Everything else is written by hand
+from the publishers' pages.
 
 Each section has two parts: "Download facts", written by the script, and
 "Course fields", the eight fields the course requires, written by hand with a
@@ -15,11 +16,12 @@ quote or pointer for each entry.
 
 ### Download facts
 
-Last run of `scripts/01_download.py`: started 2026-12-21 10:15:17 PST (18:15:17 UTC), finished 2026-12-21 10:16:22 PST (18:16:22 UTC).
+Record last updated by `scripts/01_download.py`: started 2026-12-21 23:27:59 PST (07:27:59 UTC), finished 2026-12-21 23:28:55 PST (07:28:55 UTC).
 
 - **Landing page and field list:** https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr
 - **Address of each monthly zip:** `https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_YYYY_M.zip`, with the month written without a leading zero.
-- **How obtained:** the 13 zips, December 2024 to December 2025, were downloaded by the script. The 14 unzipped CSVs were downloaded by the analyst on 19 December 2026 (the date the analyst gives; no time was recorded).
+- **How obtained:** the 13 zips, December 2024 to December 2025, were downloaded by the script. The 14 unzipped CSVs were downloaded by the analyst on 19 December 2026 (the date the analyst gives; no time was recorded). In a new copy of the project the script unzips the 13 CSVs from the zips; the comparison below shows they are the same files.
+- **How the files are checked:** each run compares every data file with the SHA-256 checksum recorded here and stops if one differs. A normal run never changes a recorded checksum; that needs the option `--replace-checksum`. The field-list page `BTS_ontime_field_list_DL_SelectFields_FGJ.html` changes with every download (BTS writes new session codes into it), so it is not compared as a whole. The checksum below is that of the analyst's copy.
 
 #### Zip files downloaded by the script
 
@@ -181,10 +183,12 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 
 ### Download facts
 
-Last run of `scripts/01_download.py`: started 2026-12-21 10:15:17 PST (18:15:17 UTC), finished 2026-12-21 10:16:22 PST (18:16:22 UTC).
+Record last updated by `scripts/01_download.py`: started 2026-12-21 23:27:59 PST (07:27:59 UTC), finished 2026-12-21 23:28:55 PST (07:28:55 UTC).
 
 - **Landing page and field list:** https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45
-- **How obtained:** by hand, through the form on the landing page; BTS builds the file on request, so the script cannot download it. The analyst's steps, on 21 December 2026: Geography = All, Year = 2025, Period = All Months; fields Passengers, DepPerformed, DepScheduled, Seats, AirlineID, UniqueCarrier, OriginAirportID, Origin, DestAirportID, Dest, Year, Month, Class; then download. BTS named the file `T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip`; the script only measures it.
+- **How obtained:** by hand, through the form on the landing page; BTS builds the file on request. The analyst's steps, on 21 December 2026: Geography = All, Year = 2025, Period = All Months; fields Passengers, DepPerformed, DepScheduled, Seats, AirlineID, UniqueCarrier, OriginAirportID, Origin, DestAirportID, Dest, Year, Month, Class; then download. BTS named the file `T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip`.
+- **In a new copy of the project:** the script fills in the same form with the same choices. BTS puts the date and time in the zip's name, so any zip named `T_T100D_SEGMENT_US_CARRIER_ONLY*.zip` is accepted, but only if its data file has 455,832 rows and the checksum recorded below. BTS sometimes sends an incomplete file. If the script stops, it prints the steps by hand; they are in the README too.
+- **How the files are checked:** each run compares every data file with the SHA-256 checksum recorded here and stops if one differs. A normal run never changes a recorded checksum; that needs the option `--replace-checksum`. The field-list page `BTS_T100_field_list_DL_SelectFields_FIM.html` changes with every download (BTS writes new session codes into it), so it is not compared as a whole. The checksum below is that of the analyst's copy.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
@@ -255,11 +259,12 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 
 ### Download facts
 
-Last run of `scripts/01_download.py`: started 2026-12-21 10:15:17 PST (18:15:17 UTC), finished 2026-12-21 10:16:22 PST (18:16:22 UTC).
+Record last updated by `scripts/01_download.py`: started 2026-12-21 23:27:59 PST (07:27:59 UTC), finished 2026-12-21 23:28:55 PST (07:28:55 UTC).
 
 - **Page:** https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/
 - **Calendar file linked from the page:** https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/holidays.ics
 - **How obtained:** downloaded by the script.
+- **How the files are checked:** each run compares every data file with the SHA-256 checksum recorded here and stops if one differs. A normal run never changes a recorded checksum; that needs the option `--replace-checksum`. The calendar file `OPM_federal_holidays.ics` changes with every download (OPM writes new time stamps and codes into it), so it is not compared as a whole. The script checks its 2025 holiday dates against the 11 dates in the table below instead. The checksum below is that of the analyst's copy.
 
 | File | Bytes | SHA-256 | Saved | This run |
 |---|---:|---|---|---|

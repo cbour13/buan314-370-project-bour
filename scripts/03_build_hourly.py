@@ -18,6 +18,7 @@ Nothing here is random, so no seed is needed. Every path is relative to the proj
 from where this script sits.
 """
 import csv
+import io
 import re
 import sys
 from pathlib import Path
@@ -27,6 +28,9 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.csv as pv
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # scripts/
+import raw_files  # noqa: E402  finds the T-100 zip, whatever BTS named it, and checks its data file
+
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
@@ -34,7 +38,6 @@ ROOT = Path(__file__).resolve().parents[1]          # the project folder
 RAW = ROOT / "data" / "raw"
 OUT = ROOT / "data" / "processed" / "las_hourly_2025.csv"
 ONTIME_FILES = "On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_*.csv"
-T100_ZIP = RAW / "T_T100D_SEGMENT_US_CARRIER_ONLY_20261221_042945.zip"
 HOLIDAYS = RAW / "OPM_federal_holidays.ics"
 LAS_ID = "12889"                                     # DOT airport ID of LAS
 YEAR_START = pd.Timestamp("2025-01-01 00:00")
@@ -283,7 +286,7 @@ def flight_times(K):
 # T-100 passengers per flight
 # ---------------------------------------------------------------------------
 def read_t100():
-    T = pd.read_csv(T100_ZIP, dtype=str, keep_default_na=False)
+    T = pd.read_csv(io.BytesIO(raw_files.read_t100()), dtype=str, keep_default_na=False)
     n0 = len(T)
     report("16 (P16)", "read the T-100 file with every value as text; AIRLINE_ID, ORIGIN_AIRPORT_ID and "
            "DEST_AIRPORT_ID stay text", n0, n0, values=0)
@@ -447,7 +450,7 @@ def build_hours(F):
 
     # Step 30
     H["hour"] = H.hour_start.dt.hour
-    H["weekday"] = H.hour_start.dt.dayofweek + 1        # 1 = Monday ... 7 = Sunday, as in BTS L_WEEKDAYS
+    H["weekday"] = H.hour_start.dt.day_of_week + 1        # 1 = Monday ... 7 = Sunday, as in BTS L_WEEKDAYS
     H["month"] = H.hour_start.dt.month
     report("30", "hour of day (0-23), weekday (1 = Monday ... 7 = Sunday) and month (1-12) from the start "
            "of each hour", len(H), len(H), values=len(H) * 3)

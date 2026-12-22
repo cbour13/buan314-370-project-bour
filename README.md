@@ -1,73 +1,150 @@
 # Arrival Gap
 
-**Author:** Christian Bour
-**Course:** BUAN 314-370 course project
+**Christian Bour** · BUAN 314-370 course project
 
-An exploratory data analysis in Python, built so that anyone can rerun it from the raw data and get the same results.
+How many more or fewer passengers land at Harry Reid International Airport (Las Vegas) in each hour of 2025 than the timetable implied, and what can be known about it two hours ahead. Everything here is rebuilt from public data by the scripts in this repository.
 
-## Deliverables
+## Problem statements
 
-| Deliverable | Link |
+Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
+
+> **Descriptive.** A transportation dispatcher staffing limo and taxi drivers at Harry Reid each hour needs to know, for every hour of 2025, how many more or fewer estimated domestic passengers landed than the timetable implied, by time of day, weekday and month, so driver counts match real arrivals.
+
+> **Predictive.** Two hours before each hour, the dispatcher wants two predictions for flights due at Harry Reid in that hour, using only the schedule, calendar and departures so far: how many more or fewer passengers will land than scheduled, and whether any flight will be canceled or diverted (yes/no). Fit on 2025, the passenger model must miss by fewer passengers than the timetable does, and the yes/no model's calls are compared with always guessing no.
+
+> **Prescriptive.** Using those predictions, how many drivers should the dispatcher send to or pull from Harry Reid two hours ahead of each hour to minimize idle driver-hours, keeping taxi riders' average wait at 5 minutes or less, meeting every booked limo on arrival, and using no more than 75 drivers at once? The value is the idle hours saved versus staffing by the timetable.
+
+## Reports
+
+| Deliverable | Where |
 |---|---|
-| Interactive report (GitHub Pages) | TBD: `https://<github-username>.github.io/<repo-name>/` |
-| Static report (PDF) | TBD: [report/static/](report/static/) |
-| Static report source (Overleaf) | TBD |
-| Presentation slides | TBD: [presentation/](presentation/) |
-| Presentation recording (video) | TBD |
+| Static report (PDF) | **[PLACEHOLDER: not built yet]** It will be in [report/static/](report/static/) |
+| Static report source (Overleaf) | **[PLACEHOLDER: not built yet]** |
+| Interactive report | **[PLACEHOLDER: not built yet]** It will be [docs/index.html](docs/index.html), which now only says "coming soon" |
+| Presentation slides | **[PLACEHOLDER: not built yet]** They will be in [presentation/](presentation/) |
+| Presentation recording | **[PLACEHOLDER: not recorded yet]** |
+
+## Data sources
+
+The raw files are not in this repository. `scripts/01_download.py` gets them and checks each one. Addresses, dates, checksums and known limits are in [documentation/data_provenance.md](documentation/data_provenance.md).
+
+| Source | What it holds | How it is obtained | Terms of use, as recorded |
+|---|---|---|---|
+| Bureau of Transportation Statistics (BTS): Reporting Carrier On-Time Performance | Single flights, December 2024 to December 2025 (13 monthly files) | Downloaded and unzipped by the script | **UNVERIFIED.** None of the pages read states terms of use |
+| BTS: T-100 Domestic Segment (U.S. Carriers) | Passengers and departures by airline, route and month, 2025 | The script fills in BTS's form. If that fails, by hand: see step 4 below | **UNVERIFIED.** None of the pages read states terms of use |
+| U.S. Office of Personnel Management (OPM): Federal Holidays | The 11 federal holiday dates of 2025 | Downloaded by the script | **UNVERIFIED.** The page states no terms of use |
+
+BTS lookup tables and the two BTS field-list pages are saved with them as data dictionaries.
+
+## Software
+
+**Python 3.14.5**, with the packages in [requirements.txt](requirements.txt). The five the scripts load by name are numpy 2.5.4, pandas 3.0.6, pyarrow 26.0.1, matplotlib 3.11.2 and statsmodels 0.15.0. These are the versions used to produce the files committed here. A plain-text list of all of them is in [documentation/software_versions.txt](documentation/software_versions.txt).
+
+**Time and space:** about 10 minutes, nearly all of it downloading, and about 4 GB of free disk space. With the raw files already in place, it takes under a minute.
+
+## Run everything in five steps
+
+The commands are for macOS and Linux. On Windows, use `python` for `python3`, and `.venv\Scripts\activate` in step 2.
+
+**1. Get the code**
+
+```
+git clone https://github.com/cbour13/buan314-370-project-bour.git
+cd buan314-370-project-bour
+```
+
+**2. Install the packages**, in an environment of their own
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+```
+
+**3. Run the master script**
+
+```
+python3 scripts/run_all.py
+```
+
+It downloads and checks the raw data, then runs every script in order. It reports each step, its time and the files it wrote. If the internet connection or a website fails, run it again: files already saved are kept.
+
+**4. Only if it stops at the T-100 file:** download that file by hand, then repeat step 3. BTS builds this file on request, and sometimes sends an incomplete one that looks fine, so the script keeps it only if it has 455,832 rows and the recorded checksum.
+
+1. Open the [T-100 download page](https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45).
+2. At the top, set **Filter Geography** to All, **Filter Year** to 2025 and **Filter Period** to All Months.
+3. BTS has already ticked 8 boxes. **Untick these two: `UniqueCarrierName` and `AircraftType`.** Leave the other six ticked: `UniqueCarrier`, `OriginAirportID`, `Origin`, `DestAirportID`, `Dest` and `Month`.
+4. **Tick these seven:** `DepScheduled`, `DepPerformed`, `Seats`, `Passengers`, `AirlineID`, `Year` and `Class`. That makes 13. Leave the boxes above the table (Prezipped File, % Missing in table, Documentation, Terms) unticked.
+5. Click **Download**. BTS sends one zip of about 4 MB, named `T_T100D_SEGMENT_US_CARRIER_ONLY_` and the date and time.
+6. Move the zip into `data/raw/`. Do not unzip it. Its name does not matter.
+7. If the script says the file is incomplete, delete that zip and download it again.
+
+**5. Check the result**
+
+```
+git status
+```
+
+It should say there is nothing to commit. That means every table, every figure and the processed data came out byte for byte the same as the files in this repository.
+
+**The figures use the Arial font.** On a computer without Arial they are drawn in another font, so the figure files may not match byte for byte. The tables and the processed data do not depend on it.
+
+**To run it again without downloading:** `python3 scripts/run_all.py --skip-download`. It first checks that every raw file is there and matches its recorded checksum.
+
+## Scripts
+
+| Script | What it does | Reads | Writes |
+|---|---|---|---|
+| [run_all.py](scripts/run_all.py) | The master script: runs the scripts below in order, each in a new Python process, and reports times and files written | `requirements.txt` | Nothing of its own |
+| [figure_style.py](scripts/figure_style.py) | The figure style and the fixed colour of every category, which every figure script loads. Run on its own, it writes the colours and a sample figure | Nothing | `figure_colours.css` and `palette_sample` in `output/figures/` |
+| [01_download.py](scripts/01_download.py) | Gets the raw data, unzips the monthly CSVs, and stops if a file does not match its recorded checksum | The BTS and OPM websites; `documentation/data_provenance.md` | `data/raw/`; `documentation/data_provenance.md` only with `--update-record` or `--replace-checksum` |
+| [02_audit.py](scripts/02_audit.py) | Profiles every column of the raw data and checks it for problems; changes nothing | `data/raw/` | `documentation/data_audit.md` |
+| [03_build_hourly.py](scripts/03_build_hourly.py) | Cleans the raw data and builds one row for each of the 8,760 hours of 2025 | `data/raw/` | `data/processed/las_hourly_2025.csv` |
+| [04_validate.py](scripts/04_validate.py) | Tests the processed file against the codebook and the wrangling log, and stops if a test fails | The processed file; `codebook.md` and `wrangling_log.md` in `documentation/` | Nothing |
+| [05_explore.py](scripts/05_explore.py) | Summary tables for the 12 sub-questions, the correlation matrix, and the evidence for the candidate predictors | The processed file; `data/raw/` for one table | `q01` to `q12`, `correlation_` and `predictor_evidence` tables in `output/tables/` |
+| [06_figures.py](scripts/06_figures.py) | The correlation heat map (two sizes) and the figures for sub-questions 3, 5, 8, 9 and 10 | The processed file | `correlation_heatmap`, `correlation_heatmap_report`, `q03`, `q05`, `q08`, `q09` and `q10` figures in `output/figures/`, as PNG and PDF |
+| [07_models.py](scripts/07_models.py) | The two linear regressions of `model_plan.md`: the passenger gap, and whether any flight is cancelled or diverted | The processed file; `documentation/codebook.md` | `model1_`, `model2_` and `model_` tables in `output/tables/`; `model1_` and `model2_` figures in `output/figures/` |
+| [raw_files.py](scripts/raw_files.py) | A helper, not a step: how scripts 01, 02 and 03 find and check the raw files | `data/raw/`; `documentation/data_provenance.md` | Nothing |
+
+## Folders
+
+```
+README.md            this file
+requirements.txt     the packages and their versions
+CLAUDE.md            standing rules for the AI assistant
+scripts/             the scripts above
+data/raw/            files exactly as downloaded, never edited; made by step 3, not in the repository
+data/processed/      the hourly table the analysis uses
+output/tables/       summary tables and model results
+output/figures/      figures, as PNG and PDF
+documentation/       see below
+report/static/       the static report (placeholder)
+docs/                the interactive report (placeholder)
+presentation/        slides and the link to the recording (placeholder)
+.githooks/           an optional check that keeps files over 50 MB out of commits;
+                     turn it on with: git config core.hooksPath .githooks
+```
+
+`scratch/`, for quick trials, is ignored by Git and is not part of the project.
 
 ## Documentation
 
 | File | What it holds |
 |---|---|
-| [proposal.md](documentation/proposal.md) | Three problem statements and the viability scorecard |
-| [data_provenance.md](documentation/data_provenance.md) | Where the data came from |
+| [proposal.md](documentation/proposal.md) | The three problem statements and the scorecard of the data sources |
+| [data_provenance.md](documentation/data_provenance.md) | Where each source came from, its terms and limits, and the checksum of every raw file |
 | [data_audit.md](documentation/data_audit.md) | What the raw data looked like before cleaning |
 | [codebook.md](documentation/codebook.md) | One row per variable |
-| [wrangling_log.md](documentation/wrangling_log.md) | One row per cleaning step |
+| [wrangling_log.md](documentation/wrangling_log.md) | One row per cleaning step, with rows before and after |
+| [eda_plan.md](documentation/eda_plan.md) | The 12 sub-questions: what was expected and what was found |
+| [model_plan.md](documentation/model_plan.md) | The predictors chosen and the directions expected, saved before any model was fitted |
+| [model_interpretation.md](documentation/model_interpretation.md) | My reading of the two models |
+| [interactive_plan.md](documentation/interactive_plan.md) | The plan for the interactive report |
+| [software_versions.txt](documentation/software_versions.txt) | The Python version and every package version, as plain text |
 | [prompt_log.md](documentation/prompt_log.md) | What I asked the AI assistant and what came back, one row per request |
-| [ai_prompt_log/](documentation/ai_prompt_log/) | Full records of prompts 1 to 11, kept as written; later prompts are logged only in prompt_log.md |
 | [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner |
+| [ai_prompt_log/](documentation/ai_prompt_log/) | Full records of prompts 1 to 11: [001](documentation/ai_prompt_log/001_project_setup.md), [002](documentation/ai_prompt_log/002_raw_data_audit.md), [003](documentation/ai_prompt_log/003_prompt_log_folder.md), [004](documentation/ai_prompt_log/004_hourly_table_correlations.md), [005](documentation/ai_prompt_log/005_t100_link_check.md), [006](documentation/ai_prompt_log/006_hourly_passengers_join.md), [007](documentation/ai_prompt_log/007_data_source_scorecard.md), [008](documentation/ai_prompt_log/008_proposal_rescore.md), [009](documentation/ai_prompt_log/009_proposal_edits_stopped.md), [010](documentation/ai_prompt_log/010_git_setup_and_push.md), [011](documentation/ai_prompt_log/011_download_script_and_provenance.md) |
 
-## How to run it
+## AI use
 
-Run the numbered scripts from the project folder, in this order:
-
-1. `python3 scripts/01_download.py`: downloads the raw data into `data/raw/`
-2. `python3 scripts/02_audit.py`: writes the data audit, `documentation/data_audit.md`
-3. `python3 scripts/03_build_hourly.py`: builds `data/processed/las_hourly_2025.csv`
-4. `python3 scripts/04_validate.py`: checks the processed file against the codebook and the wrangling log
-5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions, the correlation matrix, and the evidence for the candidate predictors to `output/tables/` (that last table also reads `data/raw/`)
-6. `python3 scripts/06_figures.py`: draws the figures into `output/figures/` as PNG and PDF: the correlation heat map at slide size (`correlation_heatmap`) and at the report's 6.5-inch width (`correlation_heatmap_report`), the Q3 figure (gap by hour of the day), the Q5 figure (median and 10th percentile of the gap in the 168 hours of the week), the Q8 figure (share of hours with a cancellation or diversion by the number of flights overdue two hours ahead), the Q9 figure (every hour's gap against its projected shift, with the line where the gap equals the projected shift and the median gap of each projected-shift band) and the Q10 figure (share of each November 2025 date's hours with a cancellation or diversion, flight-cut days 7 to 16 November in their own colour)
-7. `python3 scripts/07_models.py`: fits the two models of `documentation/model_plan.md`. Model 1 is a linear regression of the passenger gap; Model 2 is a linear probability model of whether any flight is cancelled or diverted. Writes their estimates, fit measures and equations, Model 1's errors by tenths of the predicted value, Model 2's two-by-two table, both models' predictions for three cases and a breakdown of chosen hours against noon to `output/tables/` (`model1_*`, `model2_*`, `model_cases.csv`, `model_hour_breakdown.csv`), and three figures to `output/figures/` (`model1_predicted_vs_actual`, `model1_errors_vs_predicted`, `model2_predicted_probability`)
-
-`scripts/figure_style.py` is not a step of its own. It holds the project's figure style (title and source note inside each figure, report and slide sizes) and the fixed colour of every category and of the diverging scale, and every figure script loads it. Run it directly (`python3 scripts/figure_style.py`) only after changing a colour: it rewrites `output/figures/figure_colours.css`, the same colours for the HTML report, and the sample figure `output/figures/palette_sample.png` and `.pdf`.
-
-One master script in `scripts/` will later run every numbered script in this order, reading from `data/raw/` and writing to `data/processed/` and `output/`.
-
-## Folder layout
-
-```
-README.md              this file
-CLAUDE.md              standing rules for Claude Code
-data/raw/              files exactly as downloaded; never edited
-data/processed/        analysis-ready files written by the scripts
-documentation/         proposal, provenance, audit, codebook, logs, postmortem
-scripts/               numbered scripts, run in order by one master script
-output/tables/         summary tables
-output/figures/        figures for the reports
-report/static/         LaTeX source for Overleaf, and the compiled PDF
-presentation/          slides and the link to the recording
-docs/index.html        the interactive report (served by GitHub Pages)
-```
-
-`scratch/` is for quick trials. Git ignores it, so nothing in it is part of the project.
-
-## Files over 50 MB
-
-A `.gitignore` file can't filter by file size, so the hook in `.githooks/pre-commit` keeps large files out instead. Turn it on once, after `git init`:
-
-```
-git config core.hooksPath .githooks
-```
-
-From then on, if you try to commit a file over 50 MB, the hook unstages it, adds its path to `.gitignore`, and stops the commit. Stage `.gitignore` and commit again.
+[YOUR OWN WORDS]
