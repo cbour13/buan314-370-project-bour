@@ -1,0 +1,24 @@
+Rank,Variable 1,Variable 2,Hours (n),Pearson correlation (r),|r|,Known only after the hour
+1,Flights scheduled to land in the hour (scheduled_flights),Estimated passengers on flights scheduled to land in the hour (est_sched_pax),8760,0.9962,0.9962,neither
+2,Flights that landed in the hour (landed_flights),Estimated passengers on flights that landed in the hour (est_landed_pax),8760,0.9956,0.9956,"landed_flights, est_landed_pax"
+3,Flights scheduled to land in the hour (scheduled_flights),Flights that landed in the hour (landed_flights),8760,0.9425,0.9425,landed_flights
+4,Estimated passengers on flights scheduled to land in the hour (est_sched_pax),Estimated passengers on flights that landed in the hour (est_landed_pax),8760,0.9405,0.9405,est_landed_pax
+5,Flights scheduled to land in the hour (scheduled_flights),Estimated passengers on flights that landed in the hour (est_landed_pax),8760,0.9387,0.9387,est_landed_pax
+6,Estimated passengers on flights scheduled to land in the hour (est_sched_pax),Flights that landed in the hour (landed_flights),8760,0.9377,0.9377,landed_flights
+7,Estimated passengers on flights scheduled to land in the hour (est_sched_pax),Flights scheduled in the hour that had departed by the decision time (departed_by_decision),8760,0.921,0.921,neither
+8,Flights scheduled to land in the hour (scheduled_flights),Flights scheduled in the hour that had departed by the decision time (departed_by_decision),8760,0.9151,0.9151,neither
+9,Flights scheduled in the hour that had departed by the decision time (departed_by_decision),Estimated passengers on flights that landed in the hour (est_landed_pax),8760,0.8679,0.8679,est_landed_pax
+10,Flights scheduled in the hour that had departed by the decision time (departed_by_decision),Flights that landed in the hour (landed_flights),8760,0.8631,0.8631,landed_flights
+11,Estimated passengers on flights scheduled to land in the hour (est_sched_pax),Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),8760,0.4662,0.4662,neither
+12,Flights scheduled to land in the hour (scheduled_flights),Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),8760,0.4573,0.4573,neither
+13,Estimated passengers landed minus scheduled in the hour (pax_gap),"Estimated passengers projected to shift into the hour minus out of it, from flights departed by the decision time (projected_shift)",8760,0.4411,0.4411,neither
+14,Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),Estimated passengers on flights that landed in the hour (est_landed_pax),8760,0.395,0.395,est_landed_pax
+15,Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),Flights that landed in the hour (landed_flights),8760,0.3906,0.3906,landed_flights
+16,Estimated passengers landed minus scheduled in the hour (pax_gap),Estimated passengers on flights scheduled to land in the hour (est_sched_pax),8760,-0.3679,0.3679,neither
+17,Estimated passengers landed minus scheduled in the hour (pax_gap),Flights scheduled to land in the hour (scheduled_flights),8760,-0.3618,0.3618,neither
+18,Any flight scheduled in the hour cancelled or diverted (any_cxl_div),Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),8760,0.3533,0.3533,neither
+19,Estimated passengers landed minus scheduled in the hour (pax_gap),Flights scheduled in the hour that had departed by the decision time (departed_by_decision),8760,-0.3343,0.3343,neither
+20,Estimated passengers landed minus scheduled in the hour (pax_gap),Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),8760,-0.2905,0.2905,neither
+21,Flights scheduled in the hour that had departed by the decision time (departed_by_decision),Flights scheduled in the hour that were overdue at the decision time (overdue_at_decision),8760,0.2836,0.2836,neither
+22,Any flight scheduled in the hour cancelled or diverted (any_cxl_div),Flights scheduled to land in the hour (scheduled_flights),8760,0.2399,0.2399,neither
+23,Any flight scheduled in the hour cancelled or diverted (any_cxl_div),Estimated passengers on flights scheduled to land in the hour (est_sched_pax),8760,0.2389,0.2389,neither

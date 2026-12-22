@@ -1,4 +1,4 @@
-Day of week (day_of_week),Name,hour_of_day,Hours (n),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Fewer than 30 hours
+Day of week (day_of_week),Name,"Hour of the day the row covers, 0 = midnight to 23 = 11 p.m. (hour_of_day)",Hours (n),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),10th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),90th percentile of Estimated passengers landed minus scheduled in the hour (pax_gap),Fewer than 30 hours
 1,Monday,0,52,591.89,-125.3,1473.69,no
 1,Monday,1,52,417.78,126.23,1101.61,no
 1,Monday,2,52,129.02,0.0,567.88,no

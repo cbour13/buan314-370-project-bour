@@ -1,4 +1,4 @@
-Hours included,hour_of_day,Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
+Hours included,"Hour of the day the row covers, 0 = midnight to 23 = 11 p.m. (hour_of_day)",Hours (n),Hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,% of hours with Any flight scheduled in the hour cancelled or diverted (any_cxl_div) = 1,Fewer than 30 hours
 All hours,0,365,27,7.4,no
 Hours with at least one scheduled flight,0,365,27,7.4,no
 All hours,1,365,1,0.3,no

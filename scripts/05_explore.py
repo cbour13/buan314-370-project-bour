@@ -4,24 +4,26 @@ Run from anywhere:   python3 scripts/05_explore.py
 
 Reads only data/processed/las_hourly_2025.csv. Writes the tables that answer
 each sub-question to output/tables/ as CSV files whose names start with the
-sub-question number (q01_..., q02_..., ... q12_...). Numbers only: no
-charts, no models, nothing written anywhere else.
+sub-question number (q01_..., q02_..., ... q12_...). It also writes the
+correlation matrix of the numeric variables, and the pairs with |r| of 0.2
+or more, to output/tables/, and draws the matrix as a heat map in
+output/figures/ (PNG and PDF). No models, nothing written anywhere else.
 
 Rules followed in every table:
 - "Hours (n)" gives the number of hours behind every mean, median,
   percentile, correlation and percentage in that row. Each percentage also
   has its count beside it.
 - "Fewer than 30 hours" is "yes" for any group with fewer than 30 hours.
-- Headings use the codebook labels. hour_start, hour_of_day and holiday have
-  no label in the codebook yet (UNDOCUMENTED, left for the analyst), so their
-  headings use the variable name.
+- Headings use the codebook labels, followed by the variable name. The labels
+  of hour_start, hour_of_day and holiday were written by the analyst.
 - Percentiles use linear interpolation between the two nearest hours, the
   same method as PERCENTILE.INC in Excel and PERCENTILE in Google Sheets.
   The standard deviation is the sample one (STDEV.S).
 - Passenger figures are rounded to 2 decimals, percentages to 1, and
   correlations to 4.
 - landed_flights and est_landed_pax are not used, other than through pax_gap
-  itself.
+  itself and in the correlation matrix, where the figure note marks them as
+  known only after the hour.
 
 Before saving, the script checks its group sizes against the counts already
 documented in the codebook, the wrangling log and the EDA plan. If one
@@ -30,27 +32,36 @@ differs, it stops and saves nothing.
 
 import datetime
 import sys
+import textwrap
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")  # draw to files only; no window
+import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgb
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "processed" / "las_hourly_2025.csv"
 OUT = ROOT / "output" / "tables"
+FIG = ROOT / "output" / "figures"
 SMALL = 30  # groups with fewer hours than this are flagged
 
-# Labels copied from documentation/codebook.md ("Label" column). An empty
-# label there is UNDOCUMENTED and is left for the analyst.
+# Labels copied from documentation/codebook.md ("Label" column).
 LABEL = {
-    "hour_start": "",
-    "hour_of_day": "",
+    "hour_start": "Start of the local clock hour at Harry Reid (Las Vegas time)",
+    "hour_of_day": "Hour of the day the row covers, 0 = midnight to 23 = 11 p.m.",
     "day_of_week": "Day of week",
     "month": "Month",
-    "holiday": "",
+    "holiday": "Whether the date is a 2025 federal holiday listed by OPM (1 = yes)",
     "scheduled_flights": "Flights scheduled to land in the hour",
     "est_sched_pax": "Estimated passengers on flights scheduled to land in the hour",
+    "landed_flights": "Flights that landed in the hour",
+    "est_landed_pax": "Estimated passengers on flights that landed in the hour",
     "pax_gap": "Estimated passengers landed minus scheduled in the hour",
     "any_cxl_div": "Any flight scheduled in the hour cancelled or diverted",
+    "departed_by_decision": "Flights scheduled in the hour that had departed by the decision time",
     "overdue_at_decision": "Flights scheduled in the hour that were overdue at the decision time",
     "projected_shift": ("Estimated passengers projected to shift into the hour minus out of it, "
                         "from flights departed by the decision time"),
@@ -60,6 +71,24 @@ DAY_NAME = {1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday
 MONTH_NAME = {1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "June",
               7: "July", 8: "August", 9: "September", 10: "October", 11: "November",
               12: "December"}
+
+# Correlation matrix: every numeric variable, the two 0/1 variables included.
+# Left out: hour_start (a date-time) and hour_of_day, day_of_week and month
+# (categories stored as numbers). Targets first, known-after-the-hour last.
+CORR_VARS = ["pax_gap", "any_cxl_div", "scheduled_flights", "est_sched_pax",
+             "departed_by_decision", "overdue_at_decision", "projected_shift", "holiday",
+             "landed_flights", "est_landed_pax"]
+AFTER_HOUR = {"landed_flights", "est_landed_pax"}  # known only after the hour
+CORR_MIN = 0.2  # pairs listed when |r| is at least this
+
+# Diverging scale centred on 0: red arm for negative r, blue arm for positive r,
+# neutral grey at 0. Blue steps 200/400/700 of the dataviz reference palette; the
+# red steps match them in OKLab lightness (0.82, 0.64, 0.37), so equal |r| looks
+# equally strong on both sides. Blue against red stays apart for red-green
+# colour-vision deficiency, and every cell also prints its value with its sign.
+DIVERGING = [(0.0, "#7d0010"), (1 / 6, "#ef4245"), (2 / 6, "#ffaaa3"), (0.5, "#efefef"),
+             (4 / 6, "#9dc8f7"), (5 / 6, "#338ced"), (1.0, "#0e3d7e")]
+TEXT_DARK, TEXT_LIGHT, TEXT_SECONDARY = "#191919", "#ffffff", "#666666"
 
 
 def head(var):
@@ -236,6 +265,100 @@ def side_by_side(name, a, b, label_a, label_b):
     return out.sort_values("_o", kind="stable").drop(columns="_o").reset_index(drop=True)
 
 
+def correlation_tables(H):
+    """Pearson correlation matrix of CORR_VARS, and the pairs with |r| >= CORR_MIN, strongest first."""
+    D = H[CORR_VARS]
+    n = len(D.dropna())
+    C = D.corr()
+    after = lambda v: "yes" if v in AFTER_HOUR else "no"
+    matrix = pd.DataFrame({"Variable": [head(v) for v in CORR_VARS],
+                           "Known only after the hour": [after(v) for v in CORR_VARS]})
+    for v in CORR_VARS:
+        matrix[head(v)] = C[v].round(4).to_numpy()
+    matrix[N] = n
+    pairs = []
+    for i, a in enumerate(CORR_VARS):
+        for b in CORR_VARS[i + 1:]:
+            r = C.loc[a, b]
+            if abs(r) >= CORR_MIN:
+                late = [v for v in (a, b) if v in AFTER_HOUR]
+                pairs.append({"Variable 1": head(a), "Variable 2": head(b), N: n,
+                              "Pearson correlation (r)": round(r, 4), "|r|": round(abs(r), 4),
+                              "Known only after the hour": ", ".join(late) if late else "neither"})
+    pairs = pd.DataFrame(pairs).sort_values("|r|", ascending=False, kind="stable").reset_index(drop=True)
+    pairs.insert(0, "Rank", range(1, len(pairs) + 1))
+    return C, n, matrix, pairs
+
+
+def text_colour(rgb):
+    """Dark or white text, whichever contrasts more with the cell colour (WCAG relative luminance)."""
+    def lum(c):
+        lin = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+    bg = lum(rgb)
+    dark = (bg + 0.05) / (lum(to_rgb(TEXT_DARK)) + 0.05)
+    light = (lum(to_rgb(TEXT_LIGHT)) + 0.05) / (bg + 0.05)
+    return TEXT_DARK if dark >= light else TEXT_LIGHT
+
+
+def minus(x, fmt):
+    """A number with a true minus sign."""
+    return format(x, fmt).replace("-", "\u2212")
+
+
+def draw_heatmap(C, n):
+    """The correlation matrix as a heat map with r printed in every cell; PNG and PDF."""
+    k = len(CORR_VARS)
+    cmap = LinearSegmentedColormap.from_list("red_grey_blue", DIVERGING)
+    norm = Normalize(vmin=-1, vmax=1)
+    dagger = lambda v: "\u2020 " if v in AFTER_HOUR else ""
+    plt.rcParams.update({"font.size": 9, "axes.unicode_minus": True})
+    fig = plt.figure(figsize=(13, 10.8))
+    ax = fig.add_axes([0.335, 0.205, 0.55, 0.69])
+    mesh = ax.pcolormesh(np.arange(k + 1), np.arange(k + 1), C.loc[CORR_VARS, CORR_VARS].to_numpy(),
+                         cmap=cmap, norm=norm, edgecolors="#ffffff", linewidth=2)
+    ax.set_xlim(0, k)
+    ax.set_ylim(k, 0)  # first variable at the top
+    ax.set_aspect("equal")
+    for i, a in enumerate(CORR_VARS):
+        for j, b in enumerate(CORR_VARS):
+            r = C.loc[a, b]
+            ax.text(j + 0.5, i + 0.5, minus(r, ".2f"), ha="center", va="center", fontsize=10,
+                    color=text_colour(cmap(norm(r))[:3]))
+    ax.set_xticks(np.arange(k) + 0.5)
+    ax.set_xticklabels([f"{dagger(v)}{v}" for v in CORR_VARS], rotation=40, ha="right",
+                       rotation_mode="anchor", color=TEXT_DARK)
+    ax.set_yticks(np.arange(k) + 0.5)
+    ax.set_yticklabels([textwrap.fill(f"{dagger(v)}{LABEL[v]} ({v})", 46) for v in CORR_VARS],
+                       fontsize=8.5, color=TEXT_DARK)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.apply_aspect()  # the square matrix's final place, so the colour bar matches its height
+    box = ax.get_position()
+    cax = fig.add_axes([box.x1 + 0.02, box.y0, 0.016, box.height])
+    bar = fig.colorbar(mesh, cax=cax, ticks=[-1, -0.5, 0, 0.5, 1])
+    bar.ax.set_yticklabels([minus(t, ".1f") for t in (-1, -0.5, 0, 0.5, 1)], color=TEXT_DARK)
+    bar.outline.set_visible(False)
+    bar.ax.tick_params(length=0)
+    bar.set_label("Pearson correlation (r)", color=TEXT_DARK)
+    fig.text(0.03, 0.965, "Correlations between the numeric variables, Harry Reid (LAS), every hour of 2025",
+             fontsize=14, weight="bold", color=TEXT_DARK)
+    fig.text(0.03, 0.94, f"Pearson correlation (r) for each pair of variables, over all {n:,} hours "
+             "of data/processed/las_hourly_2025.csv", fontsize=10, color=TEXT_SECONDARY)
+    note = (f"Note. Every cell uses all {n:,} hours; no variable has a missing value. holiday "
+            "(1 = a 2025 federal holiday listed by OPM, 0 = not) and any_cxl_div (1 = any flight "
+            "scheduled in the hour cancelled or diverted, 0 = none) enter as 0 and 1. hour_of_day, "
+            "day_of_week and month are left out because they are categories stored as numbers; "
+            "hour_start, a date-time, is also left out. \u2020 landed_flights and est_landed_pax are "
+            "known only after the hour; pax_gap is est_landed_pax minus est_sched_pax.")
+    fig.text(0.03, 0.025, textwrap.fill(note, 175), fontsize=8.5, color=TEXT_SECONDARY, va="bottom")
+    FIG.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIG / "correlation_heatmap.png", dpi=200, facecolor="#ffffff")
+    fig.savefig(FIG / "correlation_heatmap.pdf", facecolor="#ffffff", metadata={"CreationDate": None})
+    plt.close(fig)
+
+
 def main():
     print(f"Reading {DATA.relative_to(ROOT)}")
     H = pd.read_csv(DATA, float_precision="round_trip")
@@ -352,6 +475,15 @@ def main():
         expect(f"{name} hours add up", int(T[name][N].sum()), base)
     expect("q01 hours below, at and above 0 add up", int(T["q01_gap_sign"]["Hours"].sum()), 8760)
 
+    # Correlation matrix of the numeric variables (not tied to one sub-question)
+    C, n_corr, T["correlation_matrix"], T["correlation_pairs_abs_0.2_or_more"] = correlation_tables(H)
+    expect("hours used in the correlation matrix", n_corr, 8760)
+    expect("variables in the correlation matrix", len(CORR_VARS), 10)
+    expect("r pax_gap with est_sched_pax, as in q07", round(C.loc["pax_gap", "est_sched_pax"], 4), -0.3679)
+    expect("r pax_gap with overdue_at_decision, as in q08",
+           round(C.loc["pax_gap", "overdue_at_decision"], 4), -0.2905)
+    expect("r pax_gap with projected_shift, as in q09", round(C.loc["pax_gap", "projected_shift"], 4), 0.4411)
+
     if PROBLEMS:
         sys.exit("STOPPED: " + "; ".join(PROBLEMS) + ". Nothing was saved.")
 
@@ -361,7 +493,10 @@ def main():
         T[name].to_csv(OUT / f"{name}.csv", index=False)
         flagged = int((T[name][FLAG] == "yes").sum()) if FLAG in T[name] else 0
         print(f"  {name}.csv  {len(T[name])} rows, {flagged} flagged (fewer than 30 hours)")
-    print(f"{len(T)} tables written. No other file was changed.")
+    print(f"{len(T)} tables written.")
+    draw_heatmap(C, n_corr)
+    print(f"Saved to {FIG.relative_to(ROOT)}/: correlation_heatmap.png, correlation_heatmap.pdf")
+    print("No other file was changed.")
 
 
 if __name__ == "__main__":

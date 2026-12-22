@@ -36,7 +36,7 @@ Run the numbered scripts from the project folder, in this order:
 2. `python3 scripts/02_audit.py`: writes the data audit, `documentation/data_audit.md`
 3. `python3 scripts/03_build_hourly.py`: builds `data/processed/las_hourly_2025.csv`
 4. `python3 scripts/04_validate.py`: checks the processed file against the codebook and the wrangling log
-5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions to `output/tables/`
+5. `python3 scripts/05_explore.py`: writes the summary tables for the EDA plan's sub-questions and the correlation matrix to `output/tables/`, and the correlation heat map to `output/figures/`
 
 One master script in `scripts/` will later run every numbered script in this order, reading from `data/raw/` and writing to `data/processed/` and `output/`.
 
