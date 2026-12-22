@@ -90,8 +90,8 @@ Q10_CUT_DAYS = (7, 16)
 Q10_GROUPS = {"cut": (240, 116), "other": (480, 39)}
 YEAR_CXL = (8760, 1113)
 
-TITLE["q09_gap_by_shift"] = ("A projected shortfall arrives about in full; a large projected surge arrives at "
-                             "half to two-thirds")
+TITLE["q09_gap_by_shift"] = ("The real gap falls below the projection: shortfalls arrive in full or worse, "
+                             "large surges at half to two-thirds")
 # The bands of output/tables/q09_by_shift_band.csv, made by make_bands() in 05_explore.py: hours with
 # projected_shift exactly 0 form one band; the rest are cut into 10 bands of equal size. For bands 1 to 10:
 # (hours, median projected_shift, median pax_gap). The script checks these; the solid line joins them.
@@ -702,6 +702,9 @@ def main():
         expect(f"hours, median projected_shift and median pax_gap, band {band}, as in q09",
                (int(B.loc[band, "hours"]), round(B.loc[band, "shift"], 2), round(B.loc[band, "gap"], 2)), planned)
     expect("hours in all bands", int(B["hours"].sum()), 8760)
+    below = (B["shift"] - B["gap"]).drop(index=Q9_ZERO_BAND)
+    expect("title: median gap below median projected_shift in all 10 bands, by 15 to 262",
+           (bool((below > 0).all()), round(below.min()), round(below.max())), (True, 15, 262))
     expect("hours by any_cxl_div (the two Q9 colours)",
            {k: int(v) for k, v in H["any_cxl_div"].value_counts().sort_index().items()}, Q9_POINTS)
     inside = shift_inside(H)
