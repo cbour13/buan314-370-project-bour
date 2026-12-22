@@ -16,5 +16,7 @@ Predictions below 0 or above 1,735,8.39%,hours
 Predictions of exactly 0 (not counted as below 0),365,4.17%,hours
 Hours with a cancellation or diversion,1113,12.71%,hours
 Average predicted probability,0.127055,12.71%,probability
+"Average predicted probability, actual yes hours",0.2492,24.92%,probability
+"Average predicted probability, actual no hours",0.1093,10.93%,probability
 "Classified correctly, Model 2 (yes at 0.5 or more)",7676,87.63%,hours
 "Classified correctly, always guessing ""no""",7647,87.29%,hours

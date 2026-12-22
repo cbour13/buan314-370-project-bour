@@ -32,7 +32,8 @@ and for Model 2: model2_estimates.csv and model2_equation.txt as above;
 model2_fit.csv, which adds the predicted probabilities' range, the number
 below 0 and above 1, their average against the share of yes hours, and the
 share classified correctly; and model2_two_by_two.csv, predicted against
-actual.
+actual. From both models: model_cases.csv, the predictions for the
+dispatcher's three cases, with how many hours come close to each.
 Writes to output/figures/, as PNG and PDF, 6.5 inches wide:
 - model1_predicted_vs_actual: predicted against actual, with a 45-degree line.
 - model1_errors_vs_predicted: prediction errors against predicted values.
@@ -64,13 +65,26 @@ CODEBOOK = ROOT / "documentation" / "codebook.md"
 NOON = 12  # the comparison hour of hour_of_day
 M1_TARGET = "pax_gap"
 M1_NUMERIC = ["projected_shift", "scheduled_flights", "overdue_at_decision"]
-M1_TITLE = "Model 1 misses by about 456 passengers in a typical hour, against 603 for the timetable"
+# Titles in the analyst's words; the script checks the numbers and claims in them before saving.
+M1_TITLE = "In a typical hour Model 1 misses by 244 passengers, against 331 for the timetable"
+M1_ERRORS_TITLE = ("Model 1's errors average close to zero at every level of prediction, but single hours still "
+                   "miss by several hundred passengers either way")
+M2_TITLE = ("Model 2 gives hours with a cancellation or diversion a higher probability, but rarely reaches the "
+            "0.5 needed to call one")
 M2_TARGET = "any_cxl_div"
 M2_NUMERIC = ["overdue_at_decision", "scheduled_flights"]
 CUTOFF = 0.5  # a predicted probability of this or more is called a yes
 # A prediction this close to 0 is counted as exactly 0. For every 4 a.m. hour the starting value and the
 # hour's amount cancel out, and the computer's arithmetic leaves about 0.000000000000002 below 0.
 TINY = 1e-9
+# Three cases a dispatcher would ask about: name, hour of day, scheduled flights, overdue flights,
+# projected shift.
+CASES = [("Case 1: a calm weekday lunchtime", 12, 28, 0, 0),
+         ("Case 2: a bad evening", 21, 34, 4, 650),
+         ("Case 3: just after midnight following a night of delays", 0, 8, 0, 750)]
+# An hour is close to a case when it is within all three of these of the case's values. A combination
+# with fewer close hours than ex.SMALL (30, the project's cutoff for small groups) is flagged as rare.
+CLOSE = {"scheduled_flights": 5, "overdue_at_decision": 1, "projected_shift": 100}
 CODING = ("0, 1 (1 = yes)",  # what the codebook's row for any_cxl_div has to say
           "1 if any flight scheduled in the hour has Cancelled = 1 or Diverted = 1")
 
@@ -147,14 +161,14 @@ def rmse(errors):
     return math.sqrt(float(np.mean(np.square(errors))))
 
 
-def scatter(x, y, name, title, line, line_label, xlabel, ylabel, n, height, equal=False):
+def scatter(x, y, name, title, line, line_label, xlabel, ylabel, n, height, equal=False, more=""):
     """One point per hour, every point shown, with one reference line drawn over them."""
     fs.apply("report")
     lab = fs.SIZE["report"].label
     w, h = fs.REPORT_WIDTH, height
     fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, title)
-    bottom = fs.note(fig, f"{f6.SOURCE} {n:,} hours, the same hours the model was fitted on.")
+    bottom = fs.note(fig, f"{f6.SOURCE} {n:,} hours, the same hours the model was fitted on.{more}")
     pad = 0.1 / h
     ref = dict(color=fs.TEXT, linewidth=1.0, linestyle=(0, (4, 2)))
     handles = [Line2D([], [], linestyle="none", marker="o", markersize=5, markeredgewidth=0,
@@ -236,7 +250,7 @@ def confirm_coding(H):
               {int(k): int(v) for k, v in H[M2_TARGET].value_counts().sort_index().items()}, {0: 7647, 1: 1113})
 
 
-def probability_figure(y, prob, name, title):
+def probability_figure(y, prob, name, title, more=""):
     """Two panels on the same scales: the predicted probabilities of the actual yes hours and of the actual
     no hours, as the share of each group's hours in steps of 0.05, with a tick for every hour under the bars
     (a bar for a few hours is too short to see). None is trimmed."""
@@ -250,7 +264,7 @@ def probability_figure(y, prob, name, title):
     top = fs.title(fig, title)
     bottom = fs.note(fig, f"Source: BTS on-time data, 2025. {len(y):,} hours, the same hours the model was "
                           "fitted on.\nEach bar covers a step of 0.05 in predicted probability. Each tick "
-                          "under the bars is one hour.")
+                          f"under the bars is one hour.{more}")
     pad = 0.1 / h
     ref = dict(color=fs.TEXT, linewidth=1.0, linestyle=(0, (4, 2)))
     ylab = fig.text(fs.MARGIN / w, top - pad, "Share of the hours in each group (%)", ha="left", va="top",
@@ -313,8 +327,9 @@ def main():
     H = pd.read_csv(DATA, float_precision="round_trip")
     ex.expect("rows", len(H), 8760)
     confirm_coding(H)
-    model1(H)
-    model2(H)
+    fit1 = model1(H)
+    fit2 = model2(H)
+    cases(H, fit1, fit2)
 
 
 def stop_on_problems():
@@ -330,8 +345,13 @@ def model1(H):
     err = y - pred
     expect("rows used plus rows left out", len(U) + n_missing, 8760)
     second_solution(fit, U, M1_TARGET, M1_NUMERIC, 27)
-    expect("title: root mean squared errors 456 and 603", (round(rmse(err)), round(rmse(y))), (456, 603))
+    typical = (float(err.abs().median()), float(y.abs().median()))
+    expect("title: median misses 244 and 331", (round(typical[0]), round(typical[1])), (244, 331))
+    expect("note: root mean squared errors 456 and 603", (round(rmse(err)), round(rmse(y))), (456, 603))
     D = errors_by_tenth(pred, err)
+    expect("title: mean error within 50 passengers of 0 in every tenth", bool((D.iloc[:, 4].abs() < 50).all()), True)
+    expect("title: 1 hour in 10 misses by 300 or more each way in every tenth",
+           bool((D.iloc[:, 5] <= -300).all() and (D.iloc[:, 6] >= 300).all()), True)
     expect("hours in the ten error groups", int(D["Hours (n)"].sum()), len(U))
     stop_on_problems()
 
@@ -345,6 +365,9 @@ def model1(H):
         ("R-squared", round(float(fit.rsquared), 4), "share of the variation, 0 to 1"),
         ("Root mean squared error, Model 1", round(rmse(err), 2), "estimated passengers"),
         ("Root mean squared error, timetable (gap of 0 every hour)", round(rmse(y), 2), "estimated passengers"),
+        ("Median miss in either direction, Model 1", round(typical[0], 2), "estimated passengers"),
+        ("Median miss in either direction, timetable (gap of 0 every hour)", round(typical[1], 2),
+         "estimated passengers"),
     ], columns=["Measure", "Value", "Unit"], dtype=object)  # object: counts stay whole numbers
     E = equation(fit, M1_NUMERIC, f"{fs.short_label(M1_TARGET)} (estimated passengers per hour)")
 
@@ -363,14 +386,16 @@ def model1(H):
 
     scatter(y, pred, "model1_predicted_vs_actual", M1_TITLE, "diagonal",
             "Predicted equals actual (45-degree line)", "Actual passenger gap (estimated passengers per hour)",
-            "Predicted passenger gap (estimated passengers per hour)", len(U), 5.2, equal=True)
-    scatter(pred, err, "model1_errors_vs_predicted", "Model 1: prediction errors against predicted values",
+            "Predicted passenger gap (estimated passengers per hour)", len(U), 5.2, equal=True,
+            more="\nRoot mean squared error: 456 against 603.")
+    scatter(pred, err, "model1_errors_vs_predicted", M1_ERRORS_TITLE,
             "zero", "No error", "Predicted passenger gap (estimated passengers per hour)",
-            "Prediction error, actual minus predicted (estimated passengers)", len(U), 5.0)
+            "Prediction error, actual minus predicted (estimated passengers)", len(U), 5.2)
     print(f"Saved to {OUT.relative_to(ROOT)}/: model1_estimates.csv, model1_fit.csv, "
           "model1_errors_by_tenth.csv and model1_equation.txt")
     print(f"Saved to {FIG.relative_to(ROOT)}/: model1_predicted_vs_actual and model1_errors_vs_predicted "
           "(each .png and .pdf)")
+    return fit
 
 
 def model2(H):
@@ -390,6 +415,10 @@ def model2(H):
     n, below, above = len(U), int((prob < -TINY).sum()), int((prob > 1).sum())
     zero = int((prob.abs() < TINY).sum())
     right, no = cells[1, 1] + cells[0, 0], int((y == 0).sum())
+    average = {k: float(prob[y == k].mean()) for k in (1, 0)}
+    expect("title: a higher average probability in the actual yes hours", average[1] > average[0], True)
+    expect("title: under 1 in 10 of the actual yes hours reach the cutoff", cells[1, 1] / int(y.sum()) < 0.10, True)
+    stop_on_problems()
 
     def pct(k):
         return f"{100 * k / n:.2f}%"
@@ -410,6 +439,10 @@ def model2(H):
         ("Predictions of exactly 0 (not counted as below 0)", zero, pct(zero), "hours"),
         ("Hours with a cancellation or diversion", int(y.sum()), pct(int(y.sum())), "hours"),
         ("Average predicted probability", round(float(prob.mean()), 6), f"{100 * prob.mean():.2f}%", "probability"),
+        ("Average predicted probability, actual yes hours", round(average[1], 4), f"{100 * average[1]:.2f}%",
+         "probability"),
+        ("Average predicted probability, actual no hours", round(average[0], 4), f"{100 * average[0]:.2f}%",
+         "probability"),
         (f"Classified correctly, Model 2 (yes at {CUTOFF} or more)", right, pct(right), "hours"),
         ('Classified correctly, always guessing "no"', no, pct(no), "hours"),
     ], columns=["Measure", "Value", "Share of the rows used", "Unit"], dtype=object)
@@ -432,10 +465,47 @@ def model2(H):
     print("\nFitted equation:")
     print(E)
     probability_figure(y, prob, "model2_predicted_probability",
-                       "Model 2: predicted probability in actual yes and no hours")
+                       M2_TITLE, more=f"\nAverage predicted probability: {average[1]:.3f} in the actual yes hours, "
+                                      f"{average[0]:.3f} in the actual no hours.")
     print(f"Saved to {OUT.relative_to(ROOT)}/: model2_estimates.csv, model2_fit.csv, model2_two_by_two.csv and "
           "model2_equation.txt")
     print(f"Saved to {FIG.relative_to(ROOT)}/: model2_predicted_probability (.png and .pdf)")
+    return fit
+
+
+def cases(H, fit1, fit2):
+    """Both models' predictions for the three cases, as they come out, with whether each value lies inside
+    the range seen in the data and how many hours come close to the whole combination."""
+    C = pd.DataFrame(CASES, columns=["case", "hour_of_day", "scheduled_flights", "overdue_at_decision",
+                                     "projected_shift"])
+    gap = fit1.predict(design(C, M1_NUMERIC))
+    prob = fit2.predict(design(C, M2_NUMERIC))
+
+    def outside(c, G):
+        bad = [fs.short_label(v) for v in CLOSE if not G[v].min() <= c[v] <= G[v].max()]
+        return "; ".join(bad) or "none"
+
+    rows = []
+    for i, c in C.iterrows():
+        same_hour = H["hour_of_day"] == c["hour_of_day"]
+        close = pd.concat([(H[v] - c[v]).abs() <= d for v, d in CLOSE.items()], axis=1).all(axis=1)
+        near = int((close & same_hour).sum())
+        rows.append({"Case": c["case"], "Hour of day": f6.clock_word(int(c["hour_of_day"])),
+                     **{fs.short_label(v): c[v] for v in CLOSE},
+                     "Model 1: passenger gap (estimated passengers)": round(float(gap[i]), 2),
+                     "Model 2: probability of a cancellation or diversion": round(float(prob[i]), 4),
+                     "Values outside the range in all 8,760 hours": outside(c, H),
+                     "Values outside the range at that hour of day": outside(c, H[same_hour]),
+                     "Close hours, same hour of day (of 365)": near,
+                     "Close hours, any hour of day (of 8,760)": int(close.sum()),
+                     f"Rare combination (fewer than {ex.SMALL} close hours at that hour of day)":
+                         "yes" if near < ex.SMALL else "no"})
+    T = pd.DataFrame(rows)
+    T.to_csv(OUT / "model_cases.csv", index=False)
+    print("\nTHE DISPATCHER'S THREE CASES (close = within " +
+          ", ".join(f"{d} on {fs.short_label(v)}" for v, d in CLOSE.items()) + ")")
+    print(T.T.to_string(header=False))
+    print(f"\nSaved to {OUT.relative_to(ROOT)}/: model_cases.csv")
 
 
 if __name__ == "__main__":

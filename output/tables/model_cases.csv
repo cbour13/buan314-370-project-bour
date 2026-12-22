@@ -1,0 +1,4 @@
+Case,Hour of day,Scheduled flights,"Flights overdue, 2 hours ahead",Projected passenger shift,Model 1: passenger gap (estimated passengers),Model 2: probability of a cancellation or diversion,"Values outside the range in all 8,760 hours",Values outside the range at that hour of day,"Close hours, same hour of day (of 365)","Close hours, any hour of day (of 8,760)",Rare combination (fewer than 30 close hours at that hour of day)
+Case 1: a calm weekday lunchtime,noon,28,0,0,-47.25,0.0876,none,none,56,566,no
+Case 2: a bad evening,9 p.m.,34,4,650,32.21,0.3663,none,none,9,47,yes
+Case 3: just after midnight following a night of delays,midnight,8,0,750,715.63,0.0585,none,none,30,32,no
