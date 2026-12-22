@@ -17,8 +17,13 @@ Writes each figure to output/figures/ as PNG and PDF:
   pax_gap of each slot and its 10th percentile, with the values printed in
   the four slots the title's finding names (report size, 6.5 in wide).
 - q08_cxl_by_overdue: the share of hours with any_cxl_div = 1 for each count
-  of flights overdue at the decision time (0 to 7, 8 or more), as a line with
-  a point per group, the hours in each group printed under it (report size,
+  of flights overdue at the decision time, as a line with a point per group
+  for 0 to 7 and a lone point for the open-ended "8 or more", after a gap in
+  the axis; the hours in each group printed under it (report size, 6.5 in
+  wide).
+- q10_nov_daily: the share of each November 2025 date's 24 hours with
+  any_cxl_div = 1, as bars in date order coloured by flight-cut day (7 to 16
+  November), with a dashed line at the share for the whole year (report size,
   6.5 in wide).
 
 Each figure has the analyst's finding as its title and a short note with the
@@ -69,6 +74,16 @@ TITLE["q08_cxl_by_overdue"] = ("Two hours ahead, each overdue flight raises the 
 Q8_GROUPS = {"0": (4937, 198), "1": (1823, 336), "2": (970, 188), "3": (488, 128), "4": (248, 103),
              "5": (130, 60), "6": (60, 35), "7": (39, 18), "8 or more": (65, 47)}
 Q8_LABELLED = ("0", "1", "4", "8 or more")
+
+TITLE["q10_nov_daily"] = ("The FAA flight cuts explain November: 48% of hours had a cancellation or diversion "
+                          "on 7 to 16 November, against 8% on the other 20 days")
+# Flight-cut days, 7 to 16 November 2025: the FAA emergency order took effect on 7 November and its
+# cancellation on 17 November (documentation/eda_plan.md, Q10). Days of November, first and last.
+Q10_CUT_DAYS = (7, 16)
+# (hours, hours with any_cxl_div = 1) in output/tables/q10_nov_groups.csv and, for the year,
+# output/tables/q06_cxl_overall.csv. The script checks these counts.
+Q10_GROUPS = {"cut": (240, 116), "other": (480, 39)}
+YEAR_CXL = (8760, 1113)
 
 # The hours the Q3 title names, with their mean pax_gap in output/tables/q03_by_hour_of_day.csv.
 # The script checks these means and prints them, rounded, on these bars only.
@@ -122,6 +137,29 @@ def print_overdue_summary(O):
         f"Hours with: {fs.short_label('any_cxl_div')}": O["cxl"].to_numpy(),
         "% (point height)": O["pct"].round(1).to_numpy(),
         "Printed beside the point": [f"{v:.1f}%" if g in Q8_LABELLED else "" for g, v in O["pct"].items()],
+    }).to_string(index=False))
+
+
+def nov_summary(H):
+    """Hours, hours with any_cxl_div = 1 and their share (%) for each date in November 2025, and whether
+    the date is a flight-cut day; as in q10_nov_daily.csv."""
+    N = H[H["month"] == 11]
+    day = N["hour_start"].str.slice(8, 10).astype(int).rename("day")  # hour_start is YYYY-MM-DD HH:MM
+    g = N.groupby(day)["any_cxl_div"]
+    D = pd.DataFrame({"hours": g.size(), "cxl": g.sum()})
+    D["pct"] = 100 * D["cxl"] / D["hours"]
+    D["cut"] = D.index.to_series().between(*Q10_CUT_DAYS)
+    return D
+
+
+def print_nov_summary(D):
+    print(pd.DataFrame({
+        "Date": [f"2025-11-{d:02d}" for d in D.index],
+        "Flight-cut day": ["yes" if c else "no" for c in D["cut"]],
+        "Hours (n)": D["hours"].to_numpy(),
+        f"Hours with: {fs.short_label('any_cxl_div')}": D["cxl"].to_numpy(),
+        "% (bar height)": D["pct"].round(1).to_numpy(),
+        "Bar colour": [fs.CATEGORY["flight_cut_day"]["cut" if c else "other"].label for c in D["cut"]],
     }).to_string(index=False))
 
 
@@ -213,16 +251,22 @@ def draw_hour_of_day(S, n):
     return fig
 
 
+Q8_OPEN_GAP = 0.5  # space on the horizontal axis before "8 or more", in group widths
+
+
 def draw_overdue(O, n):
-    """Q8: share of hours with a cancellation or diversion for each overdue group, a line with points."""
+    """Q8: share of hours with a cancellation or diversion for each overdue group: a line with points for
+    0 to 7, and the open-ended "8 or more" group as a lone point after a gap in the axis."""
     fs.apply("report")
     pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
     colour = fs.CATEGORY["any_cxl_div"][1].colour
-    w, h = fs.REPORT_WIDTH, 4.2
+    # One note line taller than before, so the plot keeps its height
+    w, h = fs.REPORT_WIDTH, 4.2 + 1.15 * pt / 72
     fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, TITLE["q08_cxl_by_overdue"])
     bottom = fs.note(fig, f"Source: BTS on-time data, 2025. {n:,} hours.\n"
-                          "Groups with six or more overdue flights each hold 65 hours or fewer.")
+                          "Groups with six or more overdue flights each hold 65 hours or fewer.\n"
+                          "'8 or more' is an open-ended group, so it is not joined to the line.")
 
     # Label of the vertical axis, read across, above the plot
     ylab = fig.text(fs.MARGIN / w, top - 0.12 / h, "Hours with a cancellation or diversion (%)",
@@ -230,31 +274,92 @@ def draw_overdue(O, n):
     ax_top = fs.edges(fig, ylab)[0] - 0.1 / h
     ax_bottom = bottom + 0.72 / h
     left, right = fs.MARGIN + 0.45, w - fs.MARGIN
-    ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
+    # Two plots side by side: the groups 0 to 7, then a gap, then "8 or more" alone
+    k = len(O) - 1                                   # groups joined by the line
+    unit = (right - left) / (len(O) + Q8_OPEN_GAP)   # width of one group, in inches
+    ax = fig.add_axes([left / w, ax_bottom, k * unit / w, ax_top - ax_bottom])
+    ax8 = fig.add_axes([(left + (k + Q8_OPEN_GAP) * unit) / w, ax_bottom, unit / w, ax_top - ax_bottom])
 
-    x = np.arange(len(O))
-    ax.plot(x, O["pct"], color=colour, linewidth=1.75, marker="o", markersize=6, markerfacecolor=colour,
-            markeredgecolor=fs.SURFACE, markeredgewidth=1.0, zorder=3, clip_on=False)
+    style = dict(color=colour, marker="o", markersize=6, markerfacecolor=colour, markeredgecolor=fs.SURFACE,
+                 markeredgewidth=1.0, zorder=3, clip_on=False)
+    ax.plot(np.arange(k), O["pct"].iloc[:k], linewidth=1.75, **style)
+    ax8.plot([k], O["pct"].iloc[k:], linestyle="none", **style)
     for i, (group, v) in enumerate(O["pct"].items()):  # the percentage beside the named groups
         if group in Q8_LABELLED:
-            ax.annotate(f"{v:.1f}%", (i, v), xytext=(-5, 5), textcoords="offset points", ha="right",
-                        va="bottom", fontsize=pt * fs.VALUE_SCALE, color=fs.TEXT)
-    ax.set_ylim(0, 80)
-    ax.yaxis.set_major_locator(MultipleLocator(20))
-    ax.set_xlim(-0.5, len(O) - 0.5)
-    ax.spines["left"].set_visible(False)
+            (ax if i < k else ax8).annotate(f"{v:.1f}%", (i, v), xytext=(-5, 5), textcoords="offset points",
+                                            ha="right", va="bottom", fontsize=pt * fs.VALUE_SCALE,
+                                            color=fs.TEXT)
+    for a, lo in ((ax, -0.5), (ax8, k - 0.5)):
+        a.set_ylim(0, 80)
+        a.yaxis.set_major_locator(MultipleLocator(20))
+        a.spines["left"].set_visible(False)
+        a.set_xlim(lo, lo + (k if a is ax else 1))
+    ax8.tick_params(axis="y", labelleft=False)
 
     # Groups along the bottom, and the hours in each group under them
-    ax.set_xticks(x)
-    ax.set_xticklabels(O.index)
+    for a, idx in ((ax, range(k)), (ax8, [k])):
+        a.set_xticks(list(idx))
+        a.set_xticklabels([O.index[i] for i in idx])
+        base = blended_transform_factory(a.transData, a.transAxes)
+        below = offset_copy(base, fig=fig, y=-16, units="points")
+        for i in idx:
+            a.text(i, 0, f"{O['hours'].iloc[i]:,}", transform=below, ha="center", va="top",
+                   color=fs.TEXT_SECONDARY)
     base = blended_transform_factory(ax.transData, ax.transAxes)
-    below = offset_copy(base, fig=fig, y=-16, units="points")
-    for i, hours in enumerate(O["hours"]):
-        ax.text(i, 0, f"{hours:,}", transform=below, ha="center", va="top", color=fs.TEXT_SECONDARY)
     ax.text(-0.5, 0, "Hours", transform=offset_copy(base, fig=fig, x=-4, y=-16, units="points"),
             ha="right", va="top", color=fs.TEXT_SECONDARY)
     ax.set_xlabel("Flights overdue two hours before the hour", labelpad=18)
+    ax.xaxis.label.set_x((len(O) + Q8_OPEN_GAP) / 2 / k)  # centred under both plots together
     fs.save(fig, FIG / "q08_cxl_by_overdue")
+    return fig
+
+
+def draw_nov_daily(D, year_pct):
+    """Q10: share of each November date's 24 hours with a cancellation or diversion, bars in date order
+    coloured by flight-cut day, with a reference line at the share for the whole year."""
+    fs.apply("report")
+    pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
+    cats = fs.CATEGORY["flight_cut_day"]
+    w, h = fs.REPORT_WIDTH, 4.4
+    fig = plt.figure(figsize=(w, h))
+    top = fs.title(fig, TITLE["q10_nov_daily"])
+    keep = "\u00a0"  # non-breaking space: a date stays on one line
+    bottom = fs.note(fig, "Source: BTS on-time data, 2025; flight-cut dates from the FAA emergency order "
+                          f"effective 7{keep}November{keep}2025 and its cancellation effective "
+                          f"17{keep}November{keep}2025. {int(D['hours'].sum()):,} hours, "
+                          f"{int(D['hours'].iloc[0])} per bar.")
+
+    # Legend under the title: the two bar colours
+    pad = 0.1 / h
+    handles = [Patch(facecolor=cats[k].colour, label=cats[k].label) for k in ("cut", "other")]
+    leg = fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(fs.MARGIN / w, top - pad),
+                     ncol=2, borderaxespad=0, borderpad=0, handlelength=1.1, handleheight=0.8,
+                     handletextpad=0.4, columnspacing=1.4)
+
+    # Label of the vertical axis, read across, above the plot
+    ylab = fig.text(fs.MARGIN / w, fs.edges(fig, leg)[0] - pad, "Hours with a cancellation or diversion (%)",
+                    ha="left", va="top", fontsize=lab)
+    ax_top = fs.edges(fig, ylab)[0] - 0.1 / h
+    ax_bottom = bottom + 0.5 / h
+    left, right = fs.MARGIN + 0.35, w - fs.MARGIN
+    ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
+
+    x = D.index.to_numpy()
+    ax.bar(x, D["pct"], width=0.7, color=[cats["cut" if c else "other"].colour for c in D["cut"]], zorder=2)
+
+    # The share for the whole year: a thin dashed line across the bars, named over the empty 3 to 6 November
+    ax.axhline(year_pct, color=fs.TEXT, linewidth=0.8, linestyle=(0, (4, 2)), zorder=3)
+    ax.annotate("2025 average", (2.6, year_pct), xytext=(0, 2), textcoords="offset points", ha="left",
+                va="bottom", color=fs.TEXT)
+
+    ax.set_ylim(0, 80)
+    ax.yaxis.set_major_locator(MultipleLocator(20))
+    ax.set_xlim(x.min() - 0.5, x.max() + 0.5)
+    ax.spines["left"].set_visible(False)
+    ax.set_xticks(x)
+    ax.set_xticklabels([str(d) for d in x])
+    ax.set_xlabel("Date in November 2025", labelpad=6)
+    fs.save(fig, FIG / "q10_nov_daily")
     return fig
 
 
@@ -453,6 +558,24 @@ def main():
     expect("largest group with six or more overdue flights, at most 65 hours",
            int(O.loc[["6", "7", "8 or more"], "hours"].max()) <= 65, True)
 
+    # Q10: the 30 dates of November 2025, and the share for the whole year
+    D = nov_summary(H)
+    expect("November rows dated 2025-11", bool(H.loc[H["month"] == 11, "hour_start"].str.startswith("2025-11-")
+                                                .all()), True)
+    expect("dates in November", list(D.index), list(range(1, 31)))
+    expect("hours behind every November bar", sorted(set(D["hours"])), [24])
+    expect("hours in November", int(D["hours"].sum()), 720)
+    expect("flight-cut days", int(D["cut"].sum()), 10)
+    for key, (hours, cxl) in Q10_GROUPS.items():
+        G = D[D["cut"] == (key == "cut")]
+        expect(f"hours and hours with a cancellation or diversion, {key} days, as in q10",
+               (int(G["hours"].sum()), int(G["cxl"].sum())), (hours, cxl))
+    expect("title: 48% on flight-cut days, 8% on the other 20",
+           tuple(round(100 * cxl / hours) for hours, cxl in Q10_GROUPS.values()), (48, 8))
+    year = (len(H), int(H["any_cxl_div"].sum()))
+    expect("hours and hours with a cancellation or diversion in 2025, as in q06", year, YEAR_CXL)
+    year_pct = 100 * year[1] / year[0]
+
     # The correlation matrix, computed as in 05_explore.py
     C, n_corr, _, _ = ex.correlation_tables(H)
     expect("hours used in the correlation matrix", n_corr, 8760)
@@ -475,10 +598,16 @@ def main():
     print("\nQ8 summary behind the figure:")
     print_overdue_summary(O)
     draw_overdue(O, len(H))
+    print("\nQ10 summary behind the figure:")
+    print_nov_summary(D)
+    for key, (hours, cxl) in Q10_GROUPS.items():
+        print(f"{fs.CATEGORY['flight_cut_day'][key].label}: {cxl} of {hours} hours, {100 * cxl / hours:.1f}%")
+    print(f"Reference line, 2025 average: {year[1]:,} of {year[0]:,} hours, {year_pct:.2f}%")
+    draw_nov_daily(D, year_pct)
     draw_heatmap(C, n_corr, "slide")
     draw_heatmap(C, n_corr, "report")
     print(f"\nSaved to {FIG.relative_to(ROOT)}/: q03_gap_by_hour_of_day, q05_week_168, q08_cxl_by_overdue, "
-          "correlation_heatmap and correlation_heatmap_report (each .png and .pdf)")
+          "q10_nov_daily, correlation_heatmap and correlation_heatmap_report (each .png and .pdf)")
 
 
 if __name__ == "__main__":
