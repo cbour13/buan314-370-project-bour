@@ -129,7 +129,7 @@ The data cover about 98.2\% of scheduled domestic passengers into Las Vegas in 2
 
 \subsection*{Key Variables}
 
-Most of what a dispatcher needs is known two hours before the hour starts (Table~2). ``In part'' marks two measures that rest on monthly average loads which are not known two hours ahead. Those averages track the flight count so closely (0.996) that they add little information about the outcome.
+Most of what a dispatcher needs is known two hours before the hour starts (Table~2). ``In part'' marks two measures that rest on monthly average loads which are not known two hours ahead. The passenger totals built from them track the flight count so closely (0.996) that they add little information about the outcome.
 
 \begin{table}[h!]
 \caption*{\textbf{Table 2.} Key variables and when they are known. The full codebook is Appendix~A.}
@@ -156,7 +156,7 @@ Landed flights and passengers & What actually landed & No it was used only to bu
 
 \subsection*{Flights to Hours}
 
-The 183,793 flights scheduled for, or landing in, a 2025 hour were counted into 8,760 clock hours. No flight was dropped for a missing or unusual value. Appendix~B shows the row counts at each step.
+The 183,793 flights kept were counted into 8,760 clock hours. No flight was dropped for a missing or unusual value. Appendix~B shows the row counts at each step.
 
 \subsection*{Important Decisions}
 
@@ -183,7 +183,7 @@ When flights are scheduled, a shortfall is more likely with 3,940 of 7,252 hours
 
 The hour after midnight and the 6 a.m.\ hour bring far more passengers than the timetable shows with 557 and 472 more, on average over 365 days each (Figure~1). A dispatcher staffing to the timetable will be short of drivers in both.
 
-The 9 a.m., 11 a.m., 2 p.m.\ and 11 p.m.\ hours each run about 320 short, on average over 365 days so drivers sent to match the timetable will wait. For shifts, run the last one past midnight because an 11 p.m.\ hour that averages short is followed by one that averages over. Have the first shift at full strength by 6 a.m.\ as well.
+The 9 a.m., 11 a.m., 2 p.m.\ and 11 p.m.\ hours each run 313 to 340 short, on average over 365 days so drivers sent to match the timetable will wait. For shifts, run the last one past midnight because an 11 p.m.\ hour that averages short is followed by one that averages over. Have the first shift at full strength by 6 a.m.\ as well.
 
 \begin{figure}[h!]
 \centering
@@ -209,7 +209,7 @@ Does month matter? November was worst at 47 short per hour (720 hours), then Jul
 
 \subsection{Do Bad Days Cluster?}
 
-Bad days do indeed cluster and a big shortfall is often followed by a rebound the next day (5 of the 10 days with the largest shortfall were followed by a surplus). The worst day was 13 February with 17,856 passengers short over its 24 hours. The next day had the year's largest surplus with 7,408 over. After a day like that, keep extra drivers available the next day.
+The worst days do not sit next to each other but a big shortfall is followed by a rebound about half the time (5 of the 10 days with the largest shortfall were followed by a surplus the next day). The worst day was 13 February with 17,856 passengers short over its 24 hours. The next day had the year's largest surplus with 7,408 over. After a day like that, keep extra drivers available the next day.
 
 A major storm reached Las Vegas on 13 February. Harry Reid measured \href{https://www.reviewjournal.com/?p=3302290}{more than half an inch of rain} its first measurable rain in 214 days and that day's forecast \href{https://www.reviewjournal.com/?p=3304122}{warned of possible flight delays}. The flight data do not record why flights ran late so we cannot state it as a finding in the data. 
 
@@ -274,7 +274,7 @@ Two hours ahead, the passenger model is a useful improvement on the timetable an
 
 \subsection{Predictors}
 
-Each predictor adds something the others do not, in my humble opinion. Projected passenger shift has the strongest relationship with the passenger gap (0.44) and scheduled flights is nearly unrelated to it ($-0.11$) so the two carry different information. Flights overdue has the strongest relationship with a cancellation or diversion (0.35). Hour of day is included because a dispatcher schedules by the hour.
+Each predictor adds something the others do not, in my humble opinion. Projected passenger shift has the strongest relationship with the passenger gap (0.44) and scheduled flights is nearly unrelated to projected shift ($-0.11$) so the two carry different information. Flights overdue has the strongest relationship with a cancellation or diversion (0.35). Hour of day is included because a dispatcher schedules by the hour.
 
 Scheduled flights was used rather than scheduled passengers because the two are nearly identical (0.996) and the flight count does not rest on monthly passenger totals. Federal holiday was left out because it relates to neither outcome (0.01). The expected directions were written down before fitting.
 
@@ -400,7 +400,7 @@ Both models were fitted and judged on the same 8,760 hours, so I expect them to 
 
 \subsection{Answer to the Descriptive Statement}
 
-In a typical hour of 2025 the timetable was off by 331 passengers (8,760 hours) and it was about as likely to be over as short. Time of day makes the most difference. Midnight and 6 a.m.\ ran 557 and 472 over on average while 9 a.m., 11 a.m., 2 p.m.\ and 11 p.m.\ each ran about 320 short (365 days each).
+In a typical hour of 2025 the timetable was off by 331 passengers (8,760 hours) and it was about as likely to be over as short. Time of day makes the most difference. Midnight and 6 a.m.\ ran 557 and 472 over on average while 9 a.m., 11 a.m., 2 p.m.\ and 11 p.m.\ each ran 313 to 340 short (365 days each).
 
 The worst slots of the week are Sunday at 9 p.m.\ and 11 p.m.\ and Monday at 11 p.m.\ which typically run 530 to 726 short (52 hours each). A bad night can be several times worse than a typical one. For example, Friday at 9 p.m.\ goes from 148 short to 1,191.
 
@@ -416,7 +416,7 @@ The overdue count shows how risky the hour is and the cancellation model adds li
 
 \textbf{1. Staff midnight and 6 a.m.\ above the timetable.} This is a fixed change to two shifts. It rests on 557 and 472 more passengers than scheduled on average over 365 days each (Figure~1). Trust the direction strongly. How many drivers to add depends on how many passengers want a ride, which these data do not show.
 
-\textbf{2. Send fewer drivers on late Sunday and Monday evenings, and keep the rest on call.} Sunday at 9 p.m.\ and 11 p.m.\ and Monday at 11 p.m.\ typically ran 530 to 726 passengers short (Figure~2) but the hour after midnight runs over, so keep drivers reachable. Trust this moderately because each slot rests on 52 hours from one year. My understanding, not a finding in the data, is that drivers are also stretched thin working the Strip in the evening.
+\textbf{2. Send fewer drivers on late Sunday and Monday evenings, and keep the rest on call.} Sunday at 9 p.m.\ and 11 p.m.\ and Monday at 11 p.m.\ typically ran 530 to 726 passengers short (Figure~2) but the hour after midnight runs over, so keep drivers reachable. The 10 p.m.\ hour is the exception and typically runs over on both nights. Trust this moderately because each slot rests on 52 hours from one year. My understanding, not a finding in the data, is that drivers are also stretched thin working the Strip in the evening.
 
 \textbf{3. Count the overdue flights two hours before every hour.} A cancellation or diversion came in 198 of 4,937 hours (4.0\%) with none overdue, and in 47 of 65 (72.3\%) with eight or more (Figure~3). As the count climbs, send fewer drivers now and time other rides to end soon enough to pick up late passengers. That timing is judgment not a finding from the data and should not be confused as such. Trust the signal strongly but remember that some overdue flights had already been cancelled.
 
@@ -441,7 +441,7 @@ The findings are associations, not causes. The correct interpretation is that bu
 
 \subsection*{The Models}
 
-Both models were judged on the same 8,760 hours they were fitted to, so they will predict new hours less well. Hour of day and scheduled flights overlap heavily (0.90), so their separate slopes are hard to tell apart, and neighboring hours are not independent, so significance tests are not relied on. Model 1 comes in too low on the largest surges, while Model 2 gives 735 of 8,760 predictions (8.39\%) below 0 or above 1 and its link with overdue flights is inflated by flights that were cancelled and never took off.
+Both models were judged on the same 8,760 hours they were fitted to, so they will predict new hours less well. Scheduled flights follow the hour of day closely (0.90 with each clock hour's yearly average), so their separate slopes are hard to tell apart, and neighboring hours are not independent, so significance tests are not relied on. Model 1 comes in too low on the largest surges, while Model 2 gives 735 of 8,760 predictions (8.39\%) below 0 or above 1 and its link with overdue flights is inflated by flights that were cancelled and never took off.
 
 \subsection*{Small Groups}
 
@@ -518,7 +518,7 @@ Step & Rows before & Rows after \\
 \midrule
 All domestic flights in the 13 monthly files & --- & 7,592,200 flights \\
 Keep flights into Las Vegas & 7,592,200 & 199,363 \\
-Keep flights scheduled for, or landing in, a 2025 hour & 199,363 & 183,793 \\
+Keep flights dated 2025 and six from December 2024 that were due or landed in 2025 & 199,363 & 183,793 \\
 Count flights and passengers into each clock hour & 183,793 flights & 8,760 hours \\
 \bottomrule
 \end{tabular}
@@ -549,7 +549,7 @@ Hours with nothing scheduled & Kept & A dispatcher plans every hour, and late fl
 
 I used the following AI tools from Anthropic on this project: the Claude chat assistant, and Claude Code in VS Code.
 
-Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including fresh-copy tests of the repository. I turned on its ultracode setting for some of the checks.. The chat assistant explained the assignment, helped with clarity and read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of this report (data, preparation and appendices) from my repository's results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.
+Claude Code wrote and ran all the code by downloading the data, auditing and cleaning it, building the hourly table, the exploration tables, the figures and both models. It also checked its own work, including fresh-copy tests of the repository. I turned on its ultracode setting for some of the checks. The chat assistant explained the assignment, helped with clarity and read Claude Code's reports with me (sometimes difficult to understand), kept my project notes, and drafted the factual sections of this report (data, preparation and appendices) from my repository's results. Moreover I used it to write better prompts more quickly. I respond in simple terms and Claude uses the prompt layout provided. It is also responsible for writing the HTML and LaTeX files.
 
 I chose the topic, the decision-maker and the three problem statements. I made every scope and cleaning decision, including moving the prediction to two hours ahead and counting passengers instead of flights. I wrote my expectations before seeing the results, then wrote the findings, the model interpretation, the recommendations and the limitations. I picked which recommendations to make and which predictors to use.
 
