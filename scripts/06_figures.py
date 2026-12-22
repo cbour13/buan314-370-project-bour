@@ -60,7 +60,7 @@ TITLE = {  # the analyst's findings, word for word
     "correlation_heatmap": ("How busy the hour is and what has already departed relate most strongly "
                             "to the passenger gap"),
     "q03_gap_by_hour_of_day": ("Midnight and 6 a.m. gain about 500 passengers an hour; 9 a.m., 11 a.m., "
-                               "2 p.m. and 11 p.m. each come in about 320 short"),
+                               "2 p.m. and 11 p.m. each come in 313 to 340 short"),
 }
 TITLE["q05_week_168"] = ("Sunday and Monday late evenings fall furthest short of the timetable, "
                          "and a bad night is several times worse")
