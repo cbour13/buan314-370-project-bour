@@ -13,3 +13,4 @@ R-squared,0.4263,"share of the variation, 0 to 1"
 "Root mean squared error, timetable (gap of 0 every hour)",602.86,estimated passengers
 "Median miss in either direction, Model 1",244.24,estimated passengers
 "Median miss in either direction, timetable (gap of 0 every hour)",331.02,estimated passengers
+Average planeload (all scheduled passengers over all scheduled flights),133.1,estimated passengers per scheduled flight

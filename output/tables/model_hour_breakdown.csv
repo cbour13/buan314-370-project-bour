@@ -1,0 +1,8 @@
+Model,Target,Hour of day,Hours (n),Hours at noon (n),Unit,Plain average,Plain average at noon,Plain average minus noon's,Part from: Projected passenger shift,Part from: Scheduled flights,"Part from: Flights overdue, 2 hours ahead","The hour's own estimate (against noon, other predictors equal)",Swing: plain difference minus the hour's estimate
+Model 1,Passenger gap,midnight,365,365,estimated passengers,556.68,-51.65,608.33,239.8,548.31,56.34,-236.12,844.45
+Model 1,Passenger gap,6 a.m.,365,365,estimated passengers,472.45,-51.65,524.11,-78.6,394.28,63.45,144.98,379.13
+Model 1,Passenger gap,11 p.m.,365,365,estimated passengers,-340.35,-51.65,-288.69,16.24,118.07,-98.25,-324.75,36.06
+Model 2,Any cancellation or diversion,8 p.m.,365,365,"probability, 0 to 1",0.235616,0.153425,0.082192,,0.002624,0.10473,-0.025162,0.107354
+Model 2,Any cancellation or diversion,9 p.m.,365,365,"probability, 0 to 1",0.235616,0.153425,0.082192,,0.001402,0.101293,-0.020503,0.102695
+Model 2,Any cancellation or diversion,10 p.m.,365,365,"probability, 0 to 1",0.227397,0.153425,0.073973,,-0.001651,0.064091,0.011533,0.06244
+Model 2,Any cancellation or diversion,11 p.m.,365,365,"probability, 0 to 1",0.189041,0.153425,0.035616,,-0.003354,0.083905,-0.044935,0.080551

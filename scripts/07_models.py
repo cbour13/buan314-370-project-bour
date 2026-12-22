@@ -33,7 +33,11 @@ model2_fit.csv, which adds the predicted probabilities' range, the number
 below 0 and above 1, their average against the share of yes hours, and the
 share classified correctly; and model2_two_by_two.csv, predicted against
 actual. From both models: model_cases.csv, the predictions for the
-dispatcher's three cases, with how many hours come close to each.
+dispatcher's three cases, with how many hours come close to each; and
+model_hour_breakdown.csv, which splits the difference between an hour's plain
+average and noon's into the part each predictor accounts for and the hour's
+own estimate. That split is exact arithmetic on the fitted equation: with a
+column for each hour, the errors average 0 within every hour.
 Writes to output/figures/, as PNG and PDF, 6.5 inches wide:
 - model1_predicted_vs_actual: predicted against actual, with a 45-degree line.
 - model1_errors_vs_predicted: prediction errors against predicted values.
@@ -85,6 +89,8 @@ CASES = [("Case 1: a calm weekday lunchtime", 12, 28, 0, 0),
 # An hour is close to a case when it is within all three of these of the case's values. A combination
 # with fewer close hours than ex.SMALL (30, the project's cutoff for small groups) is flagged as rare.
 CLOSE = {"scheduled_flights": 5, "overdue_at_decision": 1, "projected_shift": 100}
+# Hours whose difference from noon is broken down, for each model.
+BREAKDOWN = {1: [0, 6, 23], 2: [20, 21, 22, 23]}
 CODING = ("0, 1 (1 = yes)",  # what the codebook's row for any_cxl_div has to say
           "1 if any flight scheduled in the hour has Cancelled = 1 or Diverted = 1")
 
@@ -330,6 +336,7 @@ def main():
     fit1 = model1(H)
     fit2 = model2(H)
     cases(H, fit1, fit2)
+    hour_breakdown(H, fit1, fit2)
 
 
 def stop_on_problems():
@@ -346,6 +353,7 @@ def model1(H):
     expect("rows used plus rows left out", len(U) + n_missing, 8760)
     second_solution(fit, U, M1_TARGET, M1_NUMERIC, 27)
     typical = (float(err.abs().median()), float(y.abs().median()))
+    planeload = float(U["est_sched_pax"].sum() / U["scheduled_flights"].sum())
     expect("title: median misses 244 and 331", (round(typical[0]), round(typical[1])), (244, 331))
     expect("note: root mean squared errors 456 and 603", (round(rmse(err)), round(rmse(y))), (456, 603))
     D = errors_by_tenth(pred, err)
@@ -370,6 +378,8 @@ def model1(H):
         ("Median miss in either direction, Model 1", round(typical[0], 2), "estimated passengers"),
         ("Median miss in either direction, timetable (gap of 0 every hour)", round(typical[1], 2),
          "estimated passengers"),
+        ("Average planeload (all scheduled passengers over all scheduled flights)", round(planeload, 1),
+         "estimated passengers per scheduled flight"),
     ], columns=["Measure", "Value", "Unit"], dtype=object)  # object: counts stay whole numbers
     E = equation(fit, M1_NUMERIC, f"{fs.short_label(M1_TARGET)} (estimated passengers per hour)")
 
@@ -475,6 +485,37 @@ def model2(H):
           "model2_equation.txt")
     print(f"Saved to {FIG.relative_to(ROOT)}/: model2_predicted_probability (.png and .pdf)")
     return fit
+
+
+def hour_breakdown(H, fit1, fit2):
+    """For chosen hours: the plain average minus noon's, split into each predictor's part (its estimate times
+    how far the hour's average of it is from noon's) and the hour's own estimate."""
+    M = H.groupby("hour_of_day").mean(numeric_only=True)
+    n = H.groupby("hour_of_day").size()
+    rows = []
+    for k, fit, target, numeric, unit, dp in (
+            (1, fit1, M1_TARGET, M1_NUMERIC, "estimated passengers", 2),
+            (2, fit2, M2_TARGET, M2_NUMERIC, "probability, 0 to 1", 6)):
+        for h in BREAKDOWN[k]:
+            plain = M.loc[h, target] - M.loc[NOON, target]
+            part = {v: fit.params[v] * (M.loc[h, v] - M.loc[NOON, v]) for v in numeric}
+            own = fit.params[f"hour_{h}"]
+            ex.expect(f"Model {k}, {f6.clock_word(h)}: the parts and the hour's estimate add up to the plain "
+                      "difference", round(sum(part.values()) + own, 8), round(plain, 8))
+            rows.append({"Model": f"Model {k}", "Target": fs.short_label(target), "Hour of day": f6.clock_word(h),
+                         "Hours (n)": int(n[h]), "Hours at noon (n)": int(n[NOON]), "Unit": unit,
+                         "Plain average": round(M.loc[h, target], dp), "Plain average at noon": round(M.loc[NOON, target], dp),
+                         "Plain average minus noon's": round(plain, dp),
+                         **{f"Part from: {fs.short_label(v)}": round(part[v], dp) if v in part else None
+                            for v in M1_NUMERIC},
+                         "The hour's own estimate (against noon, other predictors equal)": round(own, dp),
+                         "Swing: plain difference minus the hour's estimate": round(plain - own, dp)})
+    stop_on_problems()
+    T = pd.DataFrame(rows)
+    T.to_csv(OUT / "model_hour_breakdown.csv", index=False)
+    print("\nHOUR AGAINST NOON, BROKEN DOWN")
+    print(T.T.to_string(header=False))
+    print(f"\nSaved to {OUT.relative_to(ROOT)}/: model_hour_breakdown.csv")
 
 
 def cases(H, fit1, fit2):
