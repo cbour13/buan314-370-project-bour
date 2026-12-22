@@ -325,6 +325,25 @@ def main():
     expect("hours next to a holiday", int(is_near.sum()), 504)
     expect("remaining hours", int(rest.sum()), 7992)
 
+    # Q12, second version: the days next to a holiday without the two that are also
+    # FAA flight-cut days (10 and 12 November 2025, either side of Veterans Day).
+    # The remaining-hours row is the same as in the first version.
+    cut_first, cut_last = datetime.date(2025, 11, 7), datetime.date(2025, 11, 16)
+    near_cut = {d for d in near if cut_first <= d <= cut_last}
+    near_kept = near - near_cut
+    is_kept = H.date.isin(near_kept)
+    T["q12_next_to_holiday_without_cut_days"] = pd.DataFrame([
+        {"Group": ("Day before or after a holiday, without 10 and 12 November 2025 (FAA flight-cut days) "
+                   "(analyst's own window, not from a source)"),
+         "Dates": len(near_kept), **stats(H[is_kept], ["median", "pct", "cxl"])},
+        {"Group": "All remaining hours (neither a holiday nor next to one)",
+         "Dates": int(H.loc[rest, "date"].nunique()), **stats(H[rest], ["median", "pct", "cxl"])},
+    ])
+    expect("dates next to a holiday that are flight-cut days",
+           sorted(str(d) for d in near_cut), ["2025-11-10", "2025-11-12"])
+    expect("dates next to a holiday, without the flight-cut days", len(near_kept), 19)
+    expect("hours next to a holiday, without the flight-cut days", int(is_kept.sum()), 456)
+
     # Every group table must account for all of its hours
     for name, base in [("q03_by_hour_of_day", 8760), ("q04_by_weekday", 8760), ("q04_by_month", 8760),
                        ("q05_week_168", 8760), ("q06_cxl_by_hour_of_day", 8760), ("q06_gap_by_cxl", 8760),
