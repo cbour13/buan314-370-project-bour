@@ -21,7 +21,6 @@ if one differs, it stops and saves nothing.
 import importlib
 import math
 import sys
-import textwrap
 from pathlib import Path
 
 import numpy as np
@@ -132,7 +131,11 @@ def draw_hour_of_day(S, n):
 
 
 def draw_heatmap(C, n):
-    """The correlation matrix as a heat map, r printed in every cell; slide size."""
+    """The correlation matrix as a heat map, r printed in every cell; slide size.
+
+    Rows carry the variable names, numbered; the columns carry the same numbers.
+    The matrix, its labels and the colour bar sit centred across the figure.
+    """
     fs.apply("slide")
     V, k = ex.CORR_VARS, len(ex.CORR_VARS)
     cmap, norm = fs.diverging_cmap(), fs.centred_norm(1)
@@ -143,8 +146,9 @@ def draw_heatmap(C, n):
     bottom = fs.note(fig, f"\u2020 Known only after the hour. Left out: hour_of_day, day_of_week and "
                           f"month (categories stored as numbers). {SOURCE[:-1]}; OPM 2025 federal "
                           f"holidays. {n:,} hours.")
-    ax_top, ax_bottom = top - 0.42 / h, bottom + 0.15 / h
-    ax = fig.add_axes([0.385, ax_bottom, 0.43, ax_top - ax_bottom])
+    ax_top, ax_bottom = top - 0.42 / h, bottom + 0.35 / h
+    side = (ax_top - ax_bottom) * h  # inches: the matrix is a square as tall as the space allows
+    ax = fig.add_axes([0.3, ax_bottom, side / w, ax_top - ax_bottom])
     ax.grid(False)
     mesh = ax.pcolormesh(np.arange(k + 1), np.arange(k + 1), C.loc[V, V].to_numpy(),
                          cmap=cmap, norm=norm, edgecolors=fs.SURFACE, linewidth=2)
@@ -160,8 +164,7 @@ def draw_heatmap(C, n):
     ax.set_xticks(np.arange(k) + 0.5)
     ax.set_xticklabels([f"{i}{dagger(v)}" for i, v in enumerate(V, 1)])
     ax.set_yticks(np.arange(k) + 0.5)
-    ax.set_yticklabels([textwrap.fill(f"{i}. {dagger(v)}{' ' if dagger(v) else ''}{ex.LABEL[v]} ({v})", 50)
-                        for i, v in enumerate(V, 1)], linespacing=1.05)
+    ax.set_yticklabels([f"{i}. {dagger(v)}{' ' if dagger(v) else ''}{v}" for i, v in enumerate(V, 1)])
     for side in ax.spines.values():
         side.set_visible(False)
     ax.apply_aspect()  # the square matrix's final place, so the colour bar matches its height
@@ -171,6 +174,14 @@ def draw_heatmap(C, n):
     bar.ax.set_yticklabels([fs.minus(t, ".1f") for t in (-1, -0.5, 0, 0.5, 1)])
     bar.outline.set_visible(False)
     bar.set_label("Pearson correlation (r)", size=fs.SIZE["slide"].text)
+    # Centre the block (row labels, matrix, colour bar and its label) across the figure
+    r = fig.canvas.get_renderer()
+    x0 = min(a.get_tightbbox(r).x0 for a in (ax, cax)) / (w * fig.dpi)
+    x1 = max(a.get_tightbbox(r).x1 for a in (ax, cax)) / (w * fig.dpi)
+    shift = 0.5 - (x0 + x1) / 2
+    for a in (ax, cax):
+        pos = a.get_position()
+        a.set_position([pos.x0 + shift, pos.y0, pos.width, pos.height])
     fs.save(fig, FIG / "correlation_heatmap")
 
 
