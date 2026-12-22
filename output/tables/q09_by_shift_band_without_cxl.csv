@@ -1,0 +1,12 @@
+Band,"Lowest Estimated passengers projected to shift into the hour minus out of it, from flights departed by the decision time (projected_shift) in band","Highest Estimated passengers projected to shift into the hour minus out of it, from flights departed by the decision time (projected_shift) in band","Median Estimated passengers projected to shift into the hour minus out of it, from flights departed by the decision time (projected_shift) in band",Hours (n),Median of Estimated passengers landed minus scheduled in the hour (pax_gap),Fewer than 30 hours
+0 (projected_shift exactly 0),0.0,0.0,0.0,1205,0.0,no
+1,-1279.61,-321.66,-457.92,621,-498.85,no
+2,-321.47,-172.59,-259.29,645,-262.38,no
+3,-172.58,-115.43,-146.13,670,-168.34,no
+4,-115.34,5.49,-32.09,641,-118.14,no
+5,5.61,124.28,52.88,647,12.08,no
+6,124.35,161.61,143.48,688,140.28,no
+7,161.83,272.0,195.95,673,165.94,no
+8,272.19,383.78,307.54,658,197.49,no
+9,384.59,569.53,450.77,617,265.65,no
+10,569.69,3397.93,745.87,582,549.68,no

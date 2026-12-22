@@ -296,6 +296,18 @@ def main():
 
     T = core_tables(H)
 
+    # Q9 again on the hours without a cancellation or diversion, in the same bands (fixed above on all
+    # 8,760 hours). The interactive page draws it when the cancellation hours are switched off.
+    NC = H[H.any_cxl_div == 0]
+    expect("hours with any_cxl_div = 0", len(NC), 7647)
+    T["q09_by_shift_band_without_cxl"] = bands(NC, "projected_shift", "shift_band", ["median"])
+    every = T["q09_by_shift_band"]
+    expect("q09 without cancellations: same bands as the report",
+           list(T["q09_by_shift_band_without_cxl"]["Band"]), list(every["Band"]))
+    expect("q09 without cancellations: each band's hours = all its hours minus its any_cxl_div = 1 hours",
+           [int(n) for n in T["q09_by_shift_band_without_cxl"][N]],
+           [int(n) for n in every[N] - every[f"Hours with {CXL} = 1"]])
+
     # Q2: the gap through 2025, date by date
     daily = H.groupby("date").agg(hours=("pax_gap", "size"), total=("pax_gap", "sum"))
     roll = daily.total.rolling(7, min_periods=7).mean()
@@ -387,7 +399,8 @@ def main():
     for name, base in [("q03_by_hour_of_day", 8760), ("q04_by_weekday", 8760), ("q04_by_month", 8760),
                        ("q05_week_168", 8760), ("q06_cxl_by_hour_of_day", 8760), ("q06_gap_by_cxl", 8760),
                        ("q07_by_sched_pax_band", 8760), ("q08_by_overdue", 8760),
-                       ("q09_by_shift_band", 8760), ("q12_holiday", 8760)]:
+                       ("q09_by_shift_band", 8760), ("q09_by_shift_band_without_cxl", 7647),
+                       ("q12_holiday", 8760)]:
         expect(f"{name} hours add up", int(T[name][N].sum()), base)
     expect("q01 hours below, at and above 0 add up", int(T["q01_gap_sign"]["Hours"].sum()), 8760)
 

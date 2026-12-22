@@ -4,7 +4,7 @@ A plan for `docs/index.html`, the interactive version of the report. Nothing her
 
 **Reader:** a transportation dispatcher staffing limo and taxi drivers at Harry Reid each hour.
 
-**What the page holds:** the six report figures, redrawn in the page's own CSS and JavaScript, and one explorer. Three figures are interactive (the correlation heat map, Q5 and Q9) and three are static (Q3, Q8 and Q10). Each figure opens looking like its LaTeX version, with the same title, colors, labels and source note.
+**What the page holds:** the six report figures, redrawn in the page's own CSS and JavaScript, and one explorer. **The three interactive views that count are Q5, Q9 and the explorer.** The correlation heat map also has hover text, as a convenience, and is not counted. Q3, Q8 and Q10 are static. Each figure opens looking like its LaTeX version, with the same title, colors, labels and source note.
 
 ## One row per view
 
@@ -12,11 +12,11 @@ A plan for `docs/index.html`, the interactive version of the report. Nothing her
 
 | View | Sub-question | In the page | What the reader can do | What changes on screen | Data it needs |
 |---|---|---|---|---|---|
-| **Correlation heat map** (`correlation_heatmap`) | Q7, Q8 and Q9: the correlation in each, shown together for 10 variables | Interactive | Hover, tap or arrow to a cell | The cell is outlined, and a line under the chart names both variables in plain words and gives the value: "Passenger gap and Projected passenger shift: correlation 0.44, 8,760 hours" | `correlation_matrix.csv`, all 10 rows and the 10 value columns: 100 values |
+| **Correlation heat map** (`correlation_heatmap`) | Q7, Q8 and Q9: the correlation in each, shown together for 10 variables | Hover only: a convenience, not counted as interactive | Hover, tap or arrow to a cell | The cell is outlined, and a line under the chart names both variables in plain words and gives the value: "Passenger gap and Projected passenger shift: correlation 0.44, 8,760 hours" | `correlation_matrix.csv`, all 10 rows and the 10 value columns: 100 values |
 | **Q3, gap by hour of day** (`q03_gap_by_hour_of_day`) | Q3 | Static | Read it | Nothing | `q03_by_hour_of_day.csv`, all 24 rows: hour, hours, mean |
 | **Q5, the 168-hour week** (`q05_week_168`) | Q5 | Interactive | Hover, tap or arrow to a slot | The slot is outlined in both panels, and a line under them gives both values and the hours behind them: "Sunday, 9 p.m. Typical (median): 665 fewer passengers than scheduled. Bad (10th percentile): 1,452 fewer. 52 hours." | `q05_week_168.csv`, all 168 rows: day, hour, hours, median, 10th percentile |
 | **Q8, cancellation share by overdue flights** (`q08_cxl_by_overdue`) | Q8 | Static | Read it | Nothing | `q08_by_overdue.csv`, all 9 rows: group, hours, share with a cancellation or diversion |
-| **Q9, projected shift against the gap** (`q09_gap_by_shift`) | Q9 | Interactive | Switch the hours with a cancellation or diversion on or off. Choose "Whole plot" or "Dense middle" | **Switch:** the violet points disappear or return, and the note counts the hours showing. **Zoom:** the axes redraw to −500 to 800 across and −1,000 to 1,000 up, about twice as large each way. The two lines stay in both views | New summary of the 8,690 hours inside the plot: 4,747 rows (see "Fitting Q9 into the page"). `q09_by_shift_band.csv`, bands 1 to 10, for the solid line |
+| **Q9, projected shift against the gap** (`q09_gap_by_shift`) | Q9 | Interactive | Switch the hours with a cancellation or diversion on or off. Choose "Whole plot" or "Dense middle" | **Switch, off:** the violet points disappear, and the solid line is redrawn from the hours still showing, labelled "hours without a cancellation or diversion". The report's line stays as a fainter line, labelled "what typically happened, all hours". The note counts the hours showing. **Switch, on:** back to the report's version. **Zoom:** the axes redraw to −500 to 800 across and −1,000 to 1,000 up, about twice as large each way. The lines stay in both views | New summary of the 8,690 hours inside the plot: 4,747 rows (see "Fitting Q9 into the page"). `q09_by_shift_band.csv`, bands 1 to 10, for the report's line. `q09_by_shift_band_without_cxl.csv`, bands 1 to 10, for the redrawn line |
 | **Q10, November by date** (`q10_nov_daily`) | Q10 | Static | Read it | Nothing | `q10_nov_daily.csv`, all 30 rows: date, flight-cut day, share. `q06_cxl_overall.csv`, 1 row, for the 2025 average line |
 | **Explorer: your day, your months** (page only) | Q3, Q4, Q5 and Q6 combined: the gap and cancellations by hour of day, for a chosen weekday and months | Interactive | Choose a day of the week and a range of months | The 24 bars, the line giving the hours per bar, and the summary table all redraw | New summary of all 8,760 hours: 2,016 rows, one per month, weekday and hour of day (see "The explorer") |
 
@@ -81,7 +81,9 @@ Q9 has 8,760 hours, and a view should need at most about 5,000 points.
 - Hours in the same square with the same color become one mark, so they can't be told apart or counted by eye.
 - The 70 hours outside the report's axes stay outside, counted in the note as in the report.
 
-**What is not lost:** all 8,690 hours are still represented, and the solid line still uses the medians of all the hours in each band.
+**What is not lost:** all 8,690 hours are still represented, and both lines still use the medians of every hour they cover, including those outside the axes.
+
+**The two lines:** both use the report's 10 bands. The redrawn line rests on 6,442 hours without a cancellation or diversion, 582 to 688 in each band (the other 1,205 have a projected shift of exactly 0). Its median gaps are 3 to 59 passengers higher than the report's. Where they run that close, the fainter line will be partly covered; the dense middle separates them better.
 
 **Rejected: a random sample of 5,000.** It would drop about 4 in 10 hours, and keeping every cancellation hour in it would make them look like 22% of the points when they are 12.5%.
 
@@ -89,13 +91,13 @@ Q9 has 8,760 hours, and a view should need at most about 5,000 points.
 
 | View | Reason for the interaction | Could a static version show it as well? |
 |---|---|---|
-| Correlation heat map | Hovering names both variables, so the reader need not match a column number to a row label. | **Yes. Flagged.** Every cell already prints its value, and every variable is named in the rows. This one is a convenience. |
+| Correlation heat map | Hovering names both variables, so the reader need not match a column number to a row label. | **Yes. Flagged.** Every cell already prints its value, and every variable is named in the rows. Kept as a convenience. |
 | Q5 | Only 4 of the 168 slots have printed values, so hovering is how the dispatcher reads the exact gap for the shift being staffed. | Not as well. Printing all 336 values would bury the pattern. |
 | Q9, zoom | The middle of the plot holds 86% of the hours in under a quarter of its area, and enlarging it separates the points and the two lines. | **Yes. Flagged.** A second static panel of the middle would show the same thing, at the cost of space. |
-| Q9, switch | Violet points are drawn on top, so switching them off shows the points underneath and whether the cloud keeps its shape without them. | **Partly. Flagged.** Two side-by-side panels would come close. |
+| Q9, switch | Switching the cancellation hours off shows whether the gap still falls below the projection without them. | **Partly. Flagged.** Two side-by-side panels would come close, but would not lay one line over the other. |
 | Explorer | The dispatcher staffs one weekday in one season, and there are 546 possible selections, too many to print. | No. |
 
-If the correlation heat map were made static, the page would still have three interactive views: Q5, Q9 and the explorer.
+The correlation heat map is not one of the three interactive views the page needs. Those are Q5, Q9 and the explorer.
 
 ## Rules for every view
 
@@ -109,7 +111,7 @@ If the correlation heat map were made static, the page would still have three in
 
 | Report figure in `output/figures` | In the plan |
 |---|---|
-| `correlation_heatmap_report` (and `correlation_heatmap`, the same figure at slide size) | Yes, interactive |
+| `correlation_heatmap_report` (and `correlation_heatmap`, the same figure at slide size) | Yes, hover only |
 | `q03_gap_by_hour_of_day` | Yes, static |
 | `q05_week_168` | Yes, interactive |
 | `q08_cxl_by_overdue` | Yes, static |
@@ -118,7 +120,11 @@ If the correlation heat map were made static, the page would still have three in
 
 The only other image there, `palette_sample`, is a color reference and not a report figure.
 
-## Decisions for the analyst
+## Decisions made
 
-1. **Q9 solid line.** As planned, it stays the same when the cancellation hours are switched off, because it shows the medians of all hours. Redrawing it from the hours left showing would make the switch answer a clearer question, but it needs 10 new medians that are not in the report.
-2. **Correlation heat map.** Keep the hover as a convenience, or make it static.
+1. **Q9 solid line:** redrawn from the hours still showing when the cancellation hours are switched off, with the report's all-hours line kept as a fainter line.
+2. **Correlation heat map:** the hover stays, as a convenience that is not counted.
+
+## Still open
+
+- **Q9 title.** It says large surges arrive "at half to two-thirds", which describes all hours. With the cancellation hours off, the two largest bands are at 59% (617 hours) and 74% (582 hours), so the page needs to say that the title is about all hours.
