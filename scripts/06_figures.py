@@ -17,10 +17,9 @@ Writes each figure to output/figures/ as PNG and PDF:
   pax_gap of each slot and its 10th percentile, with the values printed in
   the four slots the title's finding names (report size, 6.5 in wide).
 - q08_cxl_by_overdue: the share of hours with any_cxl_div = 1 for each count
-  of flights overdue at the decision time, as a line with a point per group
-  for 0 to 7 and a lone point for the open-ended "8 or more", after a gap in
-  the axis; the hours in each group printed under it (report size, 6.5 in
-  wide).
+  of flights overdue at the decision time, as a solid line with a point per
+  group for 0 to 7 and a dashed segment on to the open-ended "8 or more";
+  the hours in each group printed under it (report size, 6.5 in wide).
 - q10_nov_daily: the share of each November 2025 date's 24 hours with
   any_cxl_div = 1, as bars in date order coloured by flight-cut day (7 to 16
   November), with a dashed line at the share for the whole year (report size,
@@ -251,22 +250,19 @@ def draw_hour_of_day(S, n):
     return fig
 
 
-Q8_OPEN_GAP = 0.5  # space on the horizontal axis before "8 or more", in group widths
-
-
 def draw_overdue(O, n):
-    """Q8: share of hours with a cancellation or diversion for each overdue group: a line with points for
-    0 to 7, and the open-ended "8 or more" group as a lone point after a gap in the axis."""
+    """Q8: share of hours with a cancellation or diversion for each overdue group: a solid line through
+    the points for 0 to 7, and a dashed segment on to the open-ended "8 or more" group."""
     fs.apply("report")
     pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
     colour = fs.CATEGORY["any_cxl_div"][1].colour
-    # One note line taller than before, so the plot keeps its height
+    # One note line taller than the first version, so the plot keeps its height
     w, h = fs.REPORT_WIDTH, 4.2 + 1.15 * pt / 72
     fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, TITLE["q08_cxl_by_overdue"])
     bottom = fs.note(fig, f"Source: BTS on-time data, 2025. {n:,} hours.\n"
                           "Groups with six or more overdue flights each hold 65 hours or fewer.\n"
-                          "'8 or more' is an open-ended group, so it is not joined to the line.")
+                          "The dashed segment leads to an open-ended group, '8 or more'.")
 
     # Label of the vertical axis, read across, above the plot
     ylab = fig.text(fs.MARGIN / w, top - 0.12 / h, "Hours with a cancellation or diversion (%)",
@@ -274,42 +270,37 @@ def draw_overdue(O, n):
     ax_top = fs.edges(fig, ylab)[0] - 0.1 / h
     ax_bottom = bottom + 0.72 / h
     left, right = fs.MARGIN + 0.45, w - fs.MARGIN
-    # Two plots side by side: the groups 0 to 7, then a gap, then "8 or more" alone
-    k = len(O) - 1                                   # groups joined by the line
-    unit = (right - left) / (len(O) + Q8_OPEN_GAP)   # width of one group, in inches
-    ax = fig.add_axes([left / w, ax_bottom, k * unit / w, ax_top - ax_bottom])
-    ax8 = fig.add_axes([(left + (k + Q8_OPEN_GAP) * unit) / w, ax_bottom, unit / w, ax_top - ax_bottom])
+    ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
 
-    style = dict(color=colour, marker="o", markersize=6, markerfacecolor=colour, markeredgecolor=fs.SURFACE,
-                 markeredgewidth=1.0, zorder=3, clip_on=False)
-    ax.plot(np.arange(k), O["pct"].iloc[:k], linewidth=1.75, **style)
-    ax8.plot([k], O["pct"].iloc[k:], linestyle="none", **style)
+    # Solid line through 0 to 7, dashed segment from 7 to "8 or more", then the dots on top. The dots
+    # have no outline: a white outline painted over the line where it meets each dot, so the line
+    # looked broken. 5 pt is the size of the violet dot that showed inside the old 1 pt white outline.
+    x, y = np.arange(len(O)), O["pct"].to_numpy()
+    k = len(O) - 1  # position of "8 or more", the last group
+    ax.plot(x[:k], y[:k], color=colour, linewidth=1.75, zorder=3, clip_on=False)
+    ax.plot(x[k - 1:], y[k - 1:], color=colour, linewidth=1.75, linestyle=(0, (2.5, 1.5)), zorder=3,
+            clip_on=False)
+    ax.plot(x, y, color=colour, linestyle="none", marker="o", markersize=5, markeredgewidth=0,
+            zorder=4, clip_on=False)
     for i, (group, v) in enumerate(O["pct"].items()):  # the percentage beside the named groups
         if group in Q8_LABELLED:
-            (ax if i < k else ax8).annotate(f"{v:.1f}%", (i, v), xytext=(-5, 5), textcoords="offset points",
-                                            ha="right", va="bottom", fontsize=pt * fs.VALUE_SCALE,
-                                            color=fs.TEXT)
-    for a, lo in ((ax, -0.5), (ax8, k - 0.5)):
-        a.set_ylim(0, 80)
-        a.yaxis.set_major_locator(MultipleLocator(20))
-        a.spines["left"].set_visible(False)
-        a.set_xlim(lo, lo + (k if a is ax else 1))
-    ax8.tick_params(axis="y", labelleft=False)
+            ax.annotate(f"{v:.1f}%", (i, v), xytext=(-5, 5), textcoords="offset points", ha="right",
+                        va="bottom", fontsize=pt * fs.VALUE_SCALE, color=fs.TEXT)
+    ax.set_ylim(0, 80)
+    ax.yaxis.set_major_locator(MultipleLocator(20))
+    ax.set_xlim(-0.5, len(O) - 0.5)
+    ax.spines["left"].set_visible(False)
 
     # Groups along the bottom, and the hours in each group under them
-    for a, idx in ((ax, range(k)), (ax8, [k])):
-        a.set_xticks(list(idx))
-        a.set_xticklabels([O.index[i] for i in idx])
-        base = blended_transform_factory(a.transData, a.transAxes)
-        below = offset_copy(base, fig=fig, y=-16, units="points")
-        for i in idx:
-            a.text(i, 0, f"{O['hours'].iloc[i]:,}", transform=below, ha="center", va="top",
-                   color=fs.TEXT_SECONDARY)
+    ax.set_xticks(x)
+    ax.set_xticklabels(O.index)
     base = blended_transform_factory(ax.transData, ax.transAxes)
+    below = offset_copy(base, fig=fig, y=-16, units="points")
+    for i, hours in enumerate(O["hours"]):
+        ax.text(i, 0, f"{hours:,}", transform=below, ha="center", va="top", color=fs.TEXT_SECONDARY)
     ax.text(-0.5, 0, "Hours", transform=offset_copy(base, fig=fig, x=-4, y=-16, units="points"),
             ha="right", va="top", color=fs.TEXT_SECONDARY)
     ax.set_xlabel("Flights overdue two hours before the hour", labelpad=18)
-    ax.xaxis.label.set_x((len(O) + Q8_OPEN_GAP) / 2 / k)  # centred under both plots together
     fs.save(fig, FIG / "q08_cxl_by_overdue")
     return fig
 
