@@ -49,7 +49,7 @@ A plan for `docs/index.html`, the interactive version of the report.
 
 **What is lost:** medians, percentiles and single hours cannot be worked out from sums. The explorer therefore shows means only, and one extreme hour can pull a bar when the selection is small.
 
-**Mean or median:** Q5 shows medians and the explorer shows means, so the same slot can differ: Sunday at 9 p.m. is 665 short in Q5 and 603 short here. The explorer's axis and table both say "mean".
+**Mean or median:** Q5 shows medians and the explorer shows means, so the same slot can differ: Sunday at 9 p.m. is 665 short in Q5 and 603 short here. The explorer's axis and table both say "mean", and a sentence under it says why its numbers differ from Q5's.
 
 ### Selections too small to trust
 
@@ -112,8 +112,9 @@ The correlation heat map is not one of the three interactive views the page need
 ## Rules for every view
 
 - **Touch:** a tap does what hovering does. Every slot, cell and button is at least 24 pixels on its shorter side. On a phone, the two Q5 panels stack.
+- **After Back:** the charts are drawn again for the settings the browser puts back in the controls.
 - **Keyboard:** Tab moves between controls and charts. Inside a grid, the arrow keys move from cell to cell and Escape clears the choice. The day buttons use the arrow keys, and the month lists, Q9 switch and zoom buttons are standard page controls. The current position always has a visible outline.
-- **Where hover text goes:** in a fixed line under the chart, never in a box floating over it, so it hides no marks.
+- **Where hover text goes:** in a line under the chart. In Q5 and the correlation heat map that line stays at the bottom of the screen, as a strip, while the chart is in view, because the chart is often taller than the screen. The strip covers a few rows of the chart but never the slot or cell the reader has chosen: choosing one scrolls the page just enough to show it, and if the reader scrolls it under the strip, the strip steps aside. (The analyst's choice, 22 December 2026; the first plan kept the line under the chart only.)
 - **Wording:** short plain labels and units only, such as "Passenger gap" and "665 fewer passengers than scheduled". No raw variable names. Hover text in Q5 says "typical" and "bad", not "night", because most slots are in the daytime.
 - **One file:** the page loads nothing from the web. All its data come from `scripts/08_page_data.py`, which writes them into a marked block in the page and stops if the page would load anything from the internet.
 

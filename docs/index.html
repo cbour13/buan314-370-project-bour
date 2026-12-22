@@ -74,7 +74,7 @@ h1 span { display: block; text-wrap: balance; }
 .contents ol ol a { color: var(--text-secondary); }
 
 main > section { margin-top: 3.5rem; }
-main p, main ol { max-width: var(--measure); }
+main p, main ol, main ul { max-width: var(--measure); }
 main p { margin: 0 0 1rem; }
 h2 { font-size: 1.75rem; line-height: 1.2; margin: 0 0 1.25rem; text-wrap: balance; }
 h3 { font-size: 1.3rem; line-height: 1.3; margin: 2.5rem 0 0.75rem; text-wrap: balance; }
@@ -128,13 +128,15 @@ main .axis-title.under { text-align: center; margin: 0.3rem 0 0; }
 .plot text { font-family: var(--font-family); fill: var(--text); }
 .plot .quiet { fill: var(--text-secondary); }
 .grid { cursor: crosshair; border-radius: 2px; }
+.grid svg { overflow: visible; } /* the box around a slot at the edge is drawn whole */
 .week { display: flex; gap: 1rem; }
 .week.stacked { display: block; }
-.week .mini { display: none; }
-.week.stacked .mini { display: block; margin-bottom: 1.6rem; }
+.week.stacked > div + div { margin-top: 1.6rem; }
 .week.stacked + .axis-title { display: none; }
-.week.stacked + .axis-title + .readout { position: absolute; left: -999rem; }
 main .readout { font: normal 0.95rem/1.45 var(--font-family); min-height: 2.9em; margin: 0.7rem 0 0; max-width: none; }
+/* The answer of Figures 2 and 6: a strip that stays at the bottom of the screen while its chart is in view */
+main .strip { position: sticky; bottom: 0; z-index: 1; background: var(--surface); border-top: 1px solid var(--axis); padding: 0.6rem 0 0.7rem; min-height: 4.3em; }
+.strip.aside { visibility: hidden; }
 #shift-claim { min-height: 0; } #shift-claim:empty { margin: 0; }
 .readout .long { display: block; color: var(--text-secondary); font-size: 0.875rem; }
 
@@ -155,7 +157,7 @@ main .readout { font: normal 0.95rem/1.45 var(--font-family); min-height: 2.9em;
 .months { display: flex; gap: 0.9rem; }
 .months label { color: var(--text-secondary); display: grid; gap: 0.35rem; }
 select { font: inherit; color: var(--text); background: var(--surface); min-height: 44px; padding: 0 0.6rem; border: 1px solid var(--axis); border-radius: 4px; }
-main .flag { font: bold 1rem/1.4 var(--font-family); margin: 1rem 0 0; max-width: none; }
+main .flag { font: bold 1rem/1.4 var(--font-family); margin: 0 0 1.1rem; max-width: none; }
 #explorer-table { margin: 1rem 0 0; }
 #explorer-table th { width: 46%; }
 @media (max-width: 22rem) { .page { padding-inline: 1rem; } }
@@ -477,8 +479,8 @@ December 21, 2026</p>
 </fieldset>
 <div class="months"><label>From <select id="from"><option value="1" selected>January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label><label>To <select id="to"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12" selected>December</option></select></label></div>
 </div>
-<div class="chart"></div>
 <p class="flag" id="explorer-flag" role="status"></p>
+<div class="chart"></div>
 <table id="explorer-table">
 <caption></caption>
 <tbody>
@@ -490,6 +492,7 @@ December 21, 2026</p>
 </table>
 <figcaption><span class="source"></span></figcaption>
 </figure>
+<p>The explorer shows means, so its numbers differ from the medians in <a href="#figure-2">Figure 2</a>.</p>
 <p class="up"><a href="#contents">Back to the contents</a></p>
 </section>
 
@@ -743,22 +746,50 @@ const BTS = 'Source: BTS on-time and T-100 data, 2025.';
   source('figure-1', `${BTS} ${num(sum(V.hours))} hours, ${V.hours[0]} per bar.`);
 }
 
+/* ---------- The strip that keeps an answer on screen ---------- */
+/* The line under the chart sticks to the bottom of the screen while its chart is in view. It never covers the chosen
+   slot: choosing one scrolls the page just enough, and if the reader scrolls a chosen slot under it, it steps aside. */
+function strip(line, plot, chosen) {
+  const GAP = 6, boxes = () => chosen().filter(r => r && r.getAttribute('visibility') === 'visible').map(r => r.getBoundingClientRect());
+  const place = () => {
+    const s = line.getBoundingClientRect(), B = boxes(), covers = B.some(r => r.bottom > s.top && r.top < s.bottom);
+    /* It also waits while only the chart's top edge shows, unless the chosen slot is there */
+    line.classList.toggle('aside', covers || (plot.getBoundingClientRect().top > s.top - 120 && !B.some(r => r.bottom > 0 && r.top < s.top)));
+  };
+  const reveal = () => {
+    const [own, ...others] = boxes(), high = innerHeight - line.offsetHeight;
+    if (own) {
+      line.style.position = 'static'; const rest = line.getBoundingClientRect().top; line.style.position = '';
+      const top = by => Math.min(rest - by, high), clear = by => own.top - by >= GAP && own.bottom - by <= top(by) - GAP
+        && others.every(r => r.bottom - by < top(by) || r.top - by >= innerHeight);
+      for (let d = 0; d <= innerHeight; d++) {
+        const by = clear(d) ? d : clear(-d) ? -d : null;
+        if (by !== null) { if (by) scrollBy({ top: by, behavior: 'instant' }); break; }
+      }
+    }
+    place();
+  };
+  addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
+  return { place, reveal, top: () => line.getBoundingClientRect().top };
+}
+
 /* ---------- A grid the reader can point at, tap or walk through with the arrow keys ---------- */
-function grid(box, columns, rows, locate, show) {
+function grid(box, columns, rows, locate, show, answer, byKey = () => {}) {
   let pinned = null, now = null;
-  const set = cell => { now = cell; show(cell); };
-  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const c = locate(e); if (c && (!now || c[0] !== now[0] || c[1] !== now[1])) set(c); } });
+  const set = (cell, choose) => { now = cell; show(cell); if (choose) answer.reveal(); else answer.place(); };
+  /* A mouse reads the slots that stand clear of the strip; a click or tap on a half-covered one brings it up. c[2] is the slot's lower edge. */
+  box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const c = locate(e); if (c && c[2] <= answer.top() && (!now || c[0] !== now[0] || c[1] !== now[1])) set(c); } });
   box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(pinned); });
-  box.addEventListener('click', e => { const c = locate(e); if (c) { pinned = c; set(c); } });
+  box.addEventListener('click', e => { const c = locate(e); if (c) { pinned = c; set(c, true); } });
   box.addEventListener('keydown', e => {
     const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (e.key === 'Escape') { pinned = null; set(null); }
     if (!move) return;
-    e.preventDefault();
+    e.preventDefault(); byKey();
     pinned = now ? [Math.min(columns - 1, Math.max(0, now[0] + move[0])), Math.min(rows - 1, Math.max(0, now[1] + move[1]))] : [0, 0];
-    set(pinned);
+    set(pinned, true);
   });
-  return () => show(now);
+  return () => { show(now); answer.place(); };
 }
 
 /* ---------- Figure 2: the 168 slots of the week, a typical and a bad night ---------- */
@@ -774,8 +805,8 @@ function grid(box, columns, rows, locate, show) {
   plot.classList.add('grid'); plot.tabIndex = 0; plot.setAttribute('role', 'application');
   plot.setAttribute('aria-label', 'Two heat maps of the 168 hours of the week: the median and the 10th percentile of the passenger gap. Use the arrow keys to move from slot to slot, Escape to clear.');
   add(chart, 'p', { class: 'axis-title under' }, GAP_AXIS);
-  const readout = add(chart, 'p', { class: 'readout', role: 'status' });
-  const ROW = 25; let parts = [];
+  const readout = add(chart, 'p', { class: 'readout strip', role: 'status' });
+  const ROW = 25; let parts = [], used = 0;
   const draw = W => {
     const stacked = W < 600, tiny = W < 310, size = tiny ? 11 : stacked ? 12 : 13.5, left = tiny ? 66 : stacked ? 76 : 102, gap = 16;
     plot.replaceChildren(); plot.className = 'plot grid week' + (stacked ? ' stacked' : '');
@@ -801,13 +832,13 @@ function grid(box, columns, rows, locate, show) {
       p.ticks.forEach(t => label(svg, bx + (t + p.limit) / (2 * p.limit) * bw, by + 11 + size + 2, num(t), size));
       if (stacked) label(svg, Math.min(mid, w - 142), by + 50, GAP_AXIS, 12.5);
       const ring = add(svg, 'rect', { width: cell + 1.5, height: ROW + 1.5, fill: 'none', stroke: TEXT, 'stroke-width': 2.5, visibility: 'hidden' });
-      return { svg, x0, cell, top, ring, line: add(holder, 'p', { class: 'readout mini', 'aria-hidden': 'true' }) };
+      return { svg, x0, cell, top, ring };
     });
   };
   const locate = e => {
-    for (const { svg, x0, cell, top } of parts) {
+    for (const [k, { svg, x0, cell, top }] of parts.entries()) {
       const b = svg.getBoundingClientRect(), d = Math.floor((e.clientX - b.left - x0) / cell), h = Math.floor((e.clientY - b.top - top) / ROW);
-      if (e.clientY >= b.top && e.clientY <= b.bottom && d >= 0 && d < 7 && h >= 0 && h < 24 && e.clientX <= b.right) return [d, h];
+      if (e.clientY >= b.top && e.clientY <= b.bottom && d >= 0 && d < 7 && h >= 0 && h < 24 && e.clientX <= b.right) { used = k; return [d, h, b.top + top + (h + 1) * ROW + 1]; }
     }
     return null;
   };
@@ -815,12 +846,16 @@ function grid(box, columns, rows, locate, show) {
     const text = s ? `${DAYS[s[0]]}, ${clock(s[1]).replace(/\.$/, '')}. Typical (median): ${gapWords(V.median[at(...s)], ' estimated passengers')}. Bad (10th percentile): ${gapWords(V.p10[at(...s)])}. ${V.hours[at(...s)]} hours.`
       : 'Point at a slot, tap it, or use the arrow keys to read both of its values.';
     readout.textContent = text;
-    for (const { ring, x0, cell, top, line } of parts) {
-      line.textContent = text; ring.setAttribute('visibility', s ? 'visible' : 'hidden');
+    for (const { ring, x0, cell, top } of parts) {
+      ring.setAttribute('visibility', s ? 'visible' : 'hidden');
       if (s) { ring.setAttribute('x', x0 + s[0] * cell - 0.75); ring.setAttribute('y', top + s[1] * ROW - 0.75); }
     }
   };
-  const again = grid(plot, 7, 24, locate, show);
+  /* The boxes around the chosen slot, first the one in the panel the reader is using */
+  const chosen = () => [parts[used], ...parts.filter((p, k) => k !== used)].map(p => p.ring);
+  const seen = p => { const b = p.svg.getBoundingClientRect(); return Math.min(b.bottom, innerHeight) - Math.max(b.top, 0); };
+  const answer = strip(readout, plot, chosen);
+  const again = grid(plot, 7, 24, locate, show, answer, () => { if (seen(parts[1 - used]) > seen(parts[used])) used = 1 - used; });
   live(plot, W => { draw(W); again(); });
   const usual = V.hours[0], wednesday = V.hours[at(2, 0)];
   source('figure-2', `${BTS} ${num(sum(V.hours))} hours; ${usual} per slot, ${wednesday} on Wednesdays. Each bad-night value rests on about five hours. The two panels use different colour scales.`);
@@ -888,13 +923,14 @@ function grid(box, columns, rows, locate, show) {
     under(svg, (left + right) / 2, H - 6, 'Projected passenger shift, two hours ahead (estimated passengers)', narrow);
     /* What the note counts, for the hours and the view on screen */
     const groups = all ? ['none', 'any'] : ['none'], count = k => sum(groups.map(n => V.counts[n][k])), hours = count('hours'), outside = near ? hours - count('middle') : count('outside');
-    source('figure-4', `${BTS} ${num(hours)} hours${all ? '' : ' without a cancellation or diversion'}, of which ${num(count('shift_zero'))} have a projected shift of exactly\u00a00. ${num(outside)} hours fall outside the plot; they are still included in the band medians.`);
+    source('figure-4', `${BTS} ${num(hours)} hours${all ? '' : ' without a cancellation or diversion'}, of which ${num(count('shift_zero'))} have a projected shift of exactly\u00a00. ${num(outside)} hours fall outside the plot; they are still included in the band medians${near ? ', except those with a projected shift of exactly\u00a00' : ''}.`);
     const [ninth, tenth] = V.surge_share_without;
     claim.textContent = all ? '' : `Without cancellation hours, the gap still falls below the projection in all ${V.bands_without.gap.filter((v, i) => v < V.bands_without.shift[i]).length} bands; the two largest surges arrive at ${num(ninth)}% and ${num(tenth)}%.`;
   };
   const again = live(plot, draw);
   box.addEventListener('change', again);
   document.querySelectorAll('input[name="zoom"]').forEach(i => i.addEventListener('change', again));
+  addEventListener('pageshow', again);   // after Back, the browser may have put the reader's settings back
 }
 
 /* ---------- Figure 5: November by date ---------- */
@@ -906,8 +942,9 @@ function grid(box, columns, rows, locate, show) {
     const narrow = W < 690, size = narrow ? 12 : 13.5, left = narrow ? 32 : 40, height = narrow ? 220 : 280, H = height + 48, right = W - (narrow ? 4 : 0), slot = (right - left) / 30, x = d => left + slot * (d - 0.5), y = scale(0, 80, height, 8), bar = slot * 0.7;
     drawLegend(key, narrow ? [...legend, { mark: 'dashed', label: '2025 average' }] : legend);   // too narrow to name the line in the plot
     const svg = drawing(plot, W, H, `Bar chart of the share of hours with a cancellation or diversion on each day of November 2025. The highest is ${num(Math.max(...share), 1)}%, on 9 and 10 November; the 2025 average is ${num(year, 1)}%.`);
-    gridlines(svg, range(0, 80, 20), y, left, W, size); line(svg, left, y(0), W, y(0), AXIS, 1.6);
+    gridlines(svg, range(0, 80, 20), y, left, W, size);
     V.date.forEach((d, i) => { if (share[i]) add(svg, 'rect', { x: x(d) - bar / 2, y: y(share[i]), width: bar, height: y(0) - y(share[i]), fill: V.cut_day[i] ? CUT : OTHER, stroke: QUIET, 'stroke-width': narrow ? 0.8 : 1, 'data-date': d }); });
+    line(svg, left, y(0), W, y(0), AXIS, 1.6);
     line(svg, left, y(year), W, y(year), TEXT, 1.3, { 'stroke-dasharray': '6.5 3.2', id: 'year' });
     if (!narrow) label(svg, left + slot * 2.1, y(year) - 5, '2025 average', size, 'start');
     for (const d of V.date) if (!narrow || d === 1 || d % 5 === 0) label(svg, x(d), height + size + 5, d, size);
@@ -922,7 +959,7 @@ function grid(box, columns, rows, locate, show) {
   const { chart, plot } = frame('figure-6', V.title);
   plot.classList.add('grid'); plot.tabIndex = 0; plot.setAttribute('role', 'application');
   plot.setAttribute('aria-label', 'Heat map of the correlations between ten measures. Use the arrow keys to move from cell to cell, Escape to clear.');
-  const readout = add(chart, 'p', { class: 'readout', role: 'status' });
+  const readout = add(chart, 'p', { class: 'readout strip', role: 'status' });
   let place = null, ring = null;
   const draw = W => {
     const narrow = W < 660, size = narrow ? 11.5 : 13.5, left = narrow ? 0 : 172, barRoom = narrow ? 0 : 84, cell = narrow ? W / n : Math.min(54, (W - left - barRoom) / n);
@@ -957,7 +994,7 @@ function grid(box, columns, rows, locate, show) {
   };
   const locate = e => {
     const b = place.svg.getBoundingClientRect(), j = Math.floor((e.clientX - b.left - place.left) / place.cell), i = Math.floor((e.clientY - b.top - place.top) / place.row);
-    return i >= 0 && i < n && j >= 0 && j < n ? [j, i] : null;
+    return i >= 0 && i < n && j >= 0 && j < n ? [j, i, b.top + place.top + i * place.row + place.name + place.tall + 1] : null;
   };
   const show = s => {
     ring.setAttribute('visibility', s ? 'visible' : 'hidden');
@@ -967,7 +1004,7 @@ function grid(box, columns, rows, locate, show) {
     readout.textContent = `${V.short[i]} and ${V.short[j]}: correlation ${num(V.r[i][j], 2)}, ${num(V.hours)} hours.`;
     add(readout, 'span', { class: 'long' }, i === j ? V.label[i] + '.' : `${V.label[i]}, with ${lower(V.label[j])}.`);
   };
-  const again = grid(plot, n, n, locate, show);
+  const again = grid(plot, n, n, locate, show, strip(readout, plot, () => [ring]));
   live(plot, W => { draw(W); again(); });
   source('figure-6', `\u2020 Known only after the hour. Left out: hour of day, day of week and month (categories stored as numbers). ${BTS.slice(0, -1)}; OPM 2025 federal holidays. ${num(V.hours)} hours.`);
 }
@@ -1059,7 +1096,7 @@ function cloud(id, title, xs, ys, { reference, axisX, axisY, ratio, stepX }) {
     hourBars(plot, W, { mean: S.mean, low: -high, high, step: 500, height: W < 620 ? 260 : 320, look, describe: `Bar chart of the mean passenger gap in each hour of the day, on ${name}, ${months}. The table below gives the totals.` });
     flag.textContent = { full: `${S.each} hours behind each bar.`, pale: `Few hours: ${S.each} behind each bar. Treat as a hint.`, outline: `Too few hours to plan on: ${S.each} behind each bar. Choose at least 3 months.` }[look];
     find('caption', table).textContent = `${name}, ${months}`;
-    const worst = S.mean.map((m, h) => [m, h]).filter(([m]) => m < 0).sort((p, q) => p[0] - q[0]).slice(0, 3).map(([m, h]) => `${clock(h)}: ${gapWords(m)}`);
+    const worst = S.mean.map((m, h) => [m, h]).filter(([m]) => m < 0).sort((p, q) => p[0] - q[0]).slice(0, 3).map(([m, h]) => `${clock(h).replace(' ', '\u00a0')}: ${gapWords(m)}`);
     cells[0].textContent = `${num(S.total)} (${S.each} ${S.each === 1 ? DAYS[day - 1] : name}, ${S.each} hours behind each bar)`;
     cells[1].textContent = `${num(S.short)} (${percent(S.short, S.total)})`;
     cells[2].textContent = `${num(S.affected)} (${percent(S.affected, S.total)})`;
@@ -1071,6 +1108,7 @@ function cloud(id, title, xs, ys, { reference, axisX, axisY, ratio, stepX }) {
   from.addEventListener('change', () => { if (+from.value > +to.value) to.value = from.value; again(); });
   to.addEventListener('change', () => { if (+to.value < +from.value) from.value = to.value; again(); });
   document.querySelectorAll('input[name="day"]').forEach(i => i.addEventListener('change', again));
+  addEventListener('pageshow', again);   // as in Figure 4
 }
 })();
 </script>
