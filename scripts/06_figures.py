@@ -23,7 +23,8 @@ Writes each figure to output/figures/ as PNG and PDF:
 - q09_gap_by_shift: every hour as a point, projected_shift across and
   pax_gap up, coloured by any_cxl_div, with a dashed line where the gap
   equals the projected shift and a solid line through the median gap of each
-  of the 10 projected-shift bands (report size, 6.5 in wide).
+  of the 10 projected-shift bands. The axes leave out under 1% of the hours,
+  counted in the note; the medians use them all (report size, 6.5 in wide).
 - q10_nov_daily: the share of each November 2025 date's 24 hours with
   any_cxl_div = 1, as bars in date order coloured by flight-cut day (7 to 16
   November) and outlined, with a dashed line at the share for the whole year
@@ -89,8 +90,8 @@ Q10_CUT_DAYS = (7, 16)
 Q10_GROUPS = {"cut": (240, 116), "other": (480, 39)}
 YEAR_CXL = (8760, 1113)
 
-TITLE["q09_gap_by_shift"] = ("About half to two-thirds of the passengers projected to shift into an hour show up "
-                             "as extra")
+TITLE["q09_gap_by_shift"] = ("A projected shortfall arrives about in full; a large projected surge arrives at "
+                             "half to two-thirds")
 # The bands of output/tables/q09_by_shift_band.csv, made by make_bands() in 05_explore.py: hours with
 # projected_shift exactly 0 form one band; the rest are cut into 10 bands of equal size. For bands 1 to 10:
 # (hours, median projected_shift, median pax_gap). The script checks these; the solid line joins them.
@@ -101,6 +102,11 @@ Q9_BANDS = {"1": (754, -461.85, -518.26), "2": (754, -259.01, -291.01), "3": (75
             "7": (757, 197.81, 163.03), "8": (751, 308.60, 160.20), "9": (754, 454.11, 230.29),
             "10": (754, 752.87, 490.89)}
 Q9_POINTS = {0: 7647, 1: 1113}  # hours with any_cxl_div = 0 and = 1, as in q06_cxl_overall.csv
+# The part of the plot shown, so the two lines can be compared: projected_shift, then pax_gap. It must keep
+# at least 99% of the hours inside. The hours outside are counted in the note; the medians use every hour.
+# The limits run a little past the last tick marks, so no point or label is cut or covered at the edges.
+Q9_LIMITS = ((-1075, 1575), (-2100, 2100))
+Q9_OUTSIDE = 70
 
 # The hours the Q3 title names, with their mean pax_gap in output/tables/q03_by_hour_of_day.csv.
 # The script checks these means and prints them, rounded, on these bars only.
@@ -188,6 +194,11 @@ def shift_summary(H):
     B = pd.DataFrame({"hours": g.size(), "shift": g["projected_shift"].median(), "gap": g["pax_gap"].median()})
     B.index = B.index.astype(str)
     return B
+
+
+def shift_inside(H):
+    """True for the hours inside the part of the Q9 plot that is shown (Q9_LIMITS, edges included)."""
+    return H["projected_shift"].between(*Q9_LIMITS[0]) & H["pax_gap"].between(*Q9_LIMITS[1])
 
 
 def print_shift_summary(B):
@@ -406,7 +417,8 @@ def draw_nov_daily(D, year_pct):
 def draw_gap_by_shift(H, B):
     """Q9: every hour as a point, projected_shift across and pax_gap up, coloured by any_cxl_div (hours with
     a cancellation or diversion on top); a dashed line where the gap equals the projected shift, and a solid
-    line through the median gap of each of the 10 projected-shift bands."""
+    line through the median gap of each of the 10 projected-shift bands. The axes stop at Q9_LIMITS; B, the
+    band medians, comes from every hour, inside or not."""
     fs.apply("report")
     pt, lab = fs.SIZE["report"].text, fs.SIZE["report"].label
     cats = fs.CATEGORY["any_cxl_div"]
@@ -414,8 +426,10 @@ def draw_gap_by_shift(H, B):
     fig = plt.figure(figsize=(w, h))
     top = fs.title(fig, TITLE["q09_gap_by_shift"])
     n_zero = int((H["projected_shift"] == 0).sum())
+    inside = shift_inside(H)
     bottom = fs.note(fig, f"{SOURCE} {len(H):,} hours, of which {n_zero:,} have a projected shift of "
-                          "exactly\u00a00.")
+                          f"exactly\u00a00. {int((~inside).sum()):,} hours fall outside the plot; they are "
+                          "still included in the band medians.")
 
     # Legend under the title: the two point colours (drawn larger and solid so they read clearly) in the
     # first row, the two lines in the second. The lines are named here, not beside them: every place next
@@ -439,17 +453,15 @@ def draw_gap_by_shift(H, B):
     left, right = fs.MARGIN + 0.5, w - fs.MARGIN
     ax = fig.add_axes([left / w, ax_bottom, (right - left) / w, ax_top - ax_bottom])
 
-    # Every hour, small and see-through; hours with a cancellation or diversion drawn last, on top
+    # Every hour inside the limits, small and see-through; hours with a cancellation or diversion drawn
+    # last, on top. No point is cut in half at the edge (clip_on=False).
     for k, z in ((0, 2), (1, 2.1)):
-        P = H[H["any_cxl_div"] == k]
+        P = H[inside & (H["any_cxl_div"] == k)]
         ax.scatter(P["projected_shift"], P["pax_gap"], s=3, color=cats[k].colour, alpha=0.35, linewidths=0,
                    zorder=z, clip_on=False)
 
-    # Axes cover every point, with a small margin
-    x, y = H["projected_shift"], H["pax_gap"]
-    mx, my = 0.03 * (x.max() - x.min()), 0.03 * (y.max() - y.min())
-    ax.set_xlim(x.min() - mx, x.max() + mx)
-    ax.set_ylim(y.min() - my, y.max() + my)
+    ax.set_xlim(*Q9_LIMITS[0])
+    ax.set_ylim(*Q9_LIMITS[1])
 
     # Where the gap would equal the projected shift: thin, dashed, across the whole plot
     lo, hi = max(ax.get_xlim()[0], ax.get_ylim()[0]), min(ax.get_xlim()[1], ax.get_ylim()[1])
@@ -458,8 +470,8 @@ def draw_gap_by_shift(H, B):
     L = B.drop(index=Q9_ZERO_BAND)
     ax.plot(L["shift"], L["gap"], zorder=4, **solid)
 
-    ax.xaxis.set_major_locator(MultipleLocator(1000))
-    ax.yaxis.set_major_locator(MultipleLocator(1000))
+    ax.xaxis.set_major_locator(MultipleLocator(500))
+    ax.yaxis.set_major_locator(MultipleLocator(500))
     fmt = FuncFormatter(lambda v, _: fs.minus(v, ",.0f"))
     ax.xaxis.set_major_formatter(fmt)
     ax.yaxis.set_major_formatter(fmt)
@@ -690,8 +702,11 @@ def main():
         expect(f"hours, median projected_shift and median pax_gap, band {band}, as in q09",
                (int(B.loc[band, "hours"]), round(B.loc[band, "shift"], 2), round(B.loc[band, "gap"], 2)), planned)
     expect("hours in all bands", int(B["hours"].sum()), 8760)
-    expect("hours by any_cxl_div (points in each colour)",
+    expect("hours by any_cxl_div (the two Q9 colours)",
            {k: int(v) for k, v in H["any_cxl_div"].value_counts().sort_index().items()}, Q9_POINTS)
+    inside = shift_inside(H)
+    expect("hours outside the Q9 plot", int((~inside).sum()), Q9_OUTSIDE)
+    expect("at least 99% of the hours inside the Q9 plot", bool(inside.mean() >= 0.99), True)
 
     # The correlation matrix, computed as in 05_explore.py
     C, n_corr, _, _ = ex.correlation_tables(H)
@@ -723,6 +738,8 @@ def main():
     draw_nov_daily(D, year_pct)
     print("\nQ9 bands behind the solid line:")
     print_shift_summary(B)
+    print(f"Hours inside the plot: {int(inside.sum()):,} of {len(H):,} ({100 * inside.mean():.2f}%); "
+          f"outside: {int((~inside).sum())}")
     draw_gap_by_shift(H, B)
     draw_heatmap(C, n_corr, "slide")
     draw_heatmap(C, n_corr, "report")
