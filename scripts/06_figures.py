@@ -215,9 +215,11 @@ def draw_hour_of_day(S, n):
     x = S.index.to_numpy()
     ax.bar(x, S["mean"], width=0.7, color=S["colour"], zorder=2)
     ax.axhline(0, color=fs.TEXT_SECONDARY, linewidth=0.8, zorder=2.5)
-    for hour, m in S["mean"].items():  # the means the title names, above or below their bar
+    # The means the title names, above or below their bar. The 5-point gap keeps every gridline clear
+    # of them (at 2 points, the 500 gridline ran through "472").
+    for hour, m in S["mean"].items():
         if S.loc[hour, "printed"]:
-            ax.annotate(S.loc[hour, "printed"], (hour, m), xytext=(0, 2 if m > 0 else -2),
+            ax.annotate(S.loc[hour, "printed"], (hour, m), xytext=(0, 5 if m > 0 else -5),
                         textcoords="offset points", ha="center", va="bottom" if m > 0 else "top",
                         fontsize=pt * fs.VALUE_SCALE, color=fs.TEXT)
 
