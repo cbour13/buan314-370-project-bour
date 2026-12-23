@@ -4,7 +4,7 @@
 
 **Christian Bour** · BUAN 314-370 course project
 
-**[Open the interactive report](https://cbour13.github.io/buan314-370-project-bour/)** · **[Read the static report (PDF)](report/Arrival_Vegas.pdf)** · **[Watch the presentation](https://youtu.be/0oBIAR9dRSE)**
+**[Open the interactive report](https://cbour13.github.io/buan314-370-project-bour/)** · **[Read the static report (PDF)](report/Arrival_Vegas.pdf)** · **[Watch the presentation](https://youtu.be/0oBIAR9dRSE)** · **[Read the postmortem](documentation/postmortem.md)**
 
 How many more or fewer passengers land at Harry Reid International Airport (Las Vegas) in each hour of 2025 than the timetable implied, and what can be known about it two hours ahead. Everything here is rebuilt from public data by the scripts in this repository.
 
@@ -25,7 +25,7 @@ Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
 | Static report (PDF) | [report/Arrival_Vegas.pdf](report/Arrival_Vegas.pdf) |
 | Static report source (Overleaf) | [report/static/report.tex](report/static/report.tex), with its three appendix files and nine figures in the same folder |
 | Interactive report | [cbour13.github.io/buan314-370-project-bour](https://cbour13.github.io/buan314-370-project-bour/), published from [docs/index.html](docs/index.html): one file with the nine figures and an explorer. A downloaded copy also works without an internet connection |
-| Presentation slides | **[PLACEHOLDER: PDF not added yet]** They will be in [presentation/](presentation/) |
+| Presentation slides | [presentation/Arrival_Vegas_slides.pdf](presentation/Arrival_Vegas_slides.pdf) |
 | Presentation recording | [youtu.be/0oBIAR9dRSE](https://youtu.be/0oBIAR9dRSE), also linked in [presentation/README.md](presentation/README.md) |
 
 ## Data sources
@@ -153,7 +153,7 @@ documentation/       see below
 report/              the static report, as a PDF
 report/static/       its LaTeX source, for Overleaf
 docs/                the interactive report: one HTML file
-presentation/        the link to the recording; the slides will go here (placeholder)
+presentation/        the slides, as a PDF, and the link to the recording
 .githooks/           an optional check that keeps files over 50 MB out of commits;
                      turn it on with: git config core.hooksPath .githooks
 ```
@@ -175,7 +175,7 @@ presentation/        the link to the recording; the slides will go here (placeho
 | [interactive_plan.md](documentation/interactive_plan.md) | The plan for the interactive report |
 | [software_versions.txt](documentation/software_versions.txt) | The Python version and every package version, as plain text |
 | [prompt_log.md](documentation/prompt_log.md) | What I asked the AI assistant and what came back, one row per request |
-| [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner (in progress) |
+| [postmortem.md](documentation/postmortem.md) | My assessment of the assistant as a partner |
 | [ai_prompt_log/](documentation/ai_prompt_log/) | Full records of prompts 1 to 11: [001](documentation/ai_prompt_log/001_project_setup.md), [002](documentation/ai_prompt_log/002_raw_data_audit.md), [003](documentation/ai_prompt_log/003_prompt_log_folder.md), [004](documentation/ai_prompt_log/004_hourly_table_correlations.md), [005](documentation/ai_prompt_log/005_t100_link_check.md), [006](documentation/ai_prompt_log/006_hourly_passengers_join.md), [007](documentation/ai_prompt_log/007_data_source_scorecard.md), [008](documentation/ai_prompt_log/008_proposal_rescore.md), [009](documentation/ai_prompt_log/009_proposal_edits_stopped.md), [010](documentation/ai_prompt_log/010_git_setup_and_push.md), [011](documentation/ai_prompt_log/011_download_script_and_provenance.md) |
 
 ## AI-use statement
