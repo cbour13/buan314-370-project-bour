@@ -4,7 +4,7 @@
 
 **Christian Bour** · BUAN 314-370 course project
 
-**[Open the interactive report](https://cbour13.github.io/buan314-370-project-bour/)** · **[Read the static report (PDF)](report/Arrival_Vegas.pdf)**
+**[Open the interactive report](https://cbour13.github.io/buan314-370-project-bour/)** · **[Read the static report (PDF)](report/Arrival_Vegas.pdf)** · **[Watch the presentation](https://youtu.be/0oBIAR9dRSE)**
 
 How many more or fewer passengers land at Harry Reid International Airport (Las Vegas) in each hour of 2025 than the timetable implied, and what can be known about it two hours ahead. Everything here is rebuilt from public data by the scripts in this repository.
 
@@ -25,8 +25,8 @@ Quoted from [documentation/proposal.md](documentation/proposal.md), section 1.
 | Static report (PDF) | [report/Arrival_Vegas.pdf](report/Arrival_Vegas.pdf) |
 | Static report source (Overleaf) | [report/static/report.tex](report/static/report.tex), with its three appendix files and nine figures in the same folder |
 | Interactive report | [cbour13.github.io/buan314-370-project-bour](https://cbour13.github.io/buan314-370-project-bour/), published from [docs/index.html](docs/index.html): one file with the nine figures and an explorer. A downloaded copy also works without an internet connection |
-| Presentation slides | **[PLACEHOLDER: not built yet]** They will be in [presentation/](presentation/) |
-| Presentation recording | **[PLACEHOLDER: not recorded yet]** |
+| Presentation slides | **[PLACEHOLDER: PDF not added yet]** They will be in [presentation/](presentation/) |
+| Presentation recording | [youtu.be/0oBIAR9dRSE](https://youtu.be/0oBIAR9dRSE), also linked in [presentation/README.md](presentation/README.md) |
 
 ## Data sources
 
@@ -153,7 +153,7 @@ documentation/       see below
 report/              the static report, as a PDF
 report/static/       its LaTeX source, for Overleaf
 docs/                the interactive report: one HTML file
-presentation/        slides and the link to the recording (placeholder)
+presentation/        the link to the recording; the slides will go here (placeholder)
 .githooks/           an optional check that keeps files over 50 MB out of commits;
                      turn it on with: git config core.hooksPath .githooks
 ```
