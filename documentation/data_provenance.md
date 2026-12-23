@@ -133,7 +133,7 @@ Compared by SHA-256 checksum. Nothing was replaced.
 
 ### Course fields
 
-Written by hand from the pages below, all read on 21 December 2026 except [L], read on 22 December 2026. Quotes are copied from the pages' text. Where no page read answers an entry, the entry says what was checked.
+Written by hand from the pages below, all read on 21 December 2026 except [L] and [N], read on 22 December 2026. Quotes are copied from the pages' text. Where no page read answers an entry, the entry says what was checked.
 
 - [A] Field list (landing page): https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr (copy: `data/raw/BTS_ontime_field_list_DL_SelectFields_FGJ.html`)
 - [B] Table profile: https://www.transtats.bts.gov/TableInfo.asp?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr&V0s1_b0yB=D
@@ -142,6 +142,7 @@ Written by hand from the pages below, all read on 21 December 2026 except [L], r
 - [E] `readme.html`, inside each monthly zip
 - [F] Flight Delays at a Glance, monthly: https://www.transtats.bts.gov/HomeDrillChart_Month.asp, with Filter Year = 2024 and then 2025, All Airports, All Carriers, Operation = Arrivals
 - [L] National Transportation Library, U.S. Department of Transportation (DOT), "What is the copyright on Department of Transportation (DOT) publications?": https://transportation.libanswers.com/faq/156950 (last updated 21 October 2025)
+- [N] 14 CFR 234, "Airline Service Quality Performance Reports", the DOT rule for on-time reporting, 2025 edition: https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol4/xml/CFR-2025-title14-vol4-part234.xml (read on 22 December 2026)
 
 **Source and publisher.** The table "Reporting Carrier On-Time Performance (1987-present)", in the database "Airline On-Time Performance Data" on TranStats. Published by the Bureau of Transportation Statistics (BTS), U.S. Department of Transportation; the data come from BTS's Office of Airline Information.
 - "Reporting Carrier On-Time Performance (1987-present)" ([B]); "Data Profile: Airline On-Time Performance Data" ([C]); "Data Provider Agency OST_R/BTS" ([C]); "Data Provider Office Office of Airline Information" ([C]); page footer "U.S. DEPARTMENT OF TRANSPORTATION Bureau of Transportation Statistics" ([C]).
@@ -172,7 +173,7 @@ Written by hand from the pages below, all read on 21 December 2026 except [L], r
 - **Smaller carriers are missing:** only carriers with at least half of one percent of domestic scheduled passenger revenue report. "certified U.S. air carriers that account for at least half of one percent of domestic scheduled passenger revenues." ([C])
 - **Change in definition:** "In 2018 the percent changed from one percent to half of one percent." ([C]) This change predates the files used.
 - **International flights are absent:** "non-stop domestic flights" ([B]).
-- **Charter flights:** [A]–[F] were checked, and BTS does not state on them whether charter flights are included. The only mention is in the glossary on [B] and [C], which says certificated carriers may run them: "Nonscheduled or charter operations may also be conducted by these carriers." ([B])
+- **Charter flights:** [A]–[F] were checked, and BTS does not state on them whether charter flights are included. The only mention is in the glossary on [B] and [C], which says certificated carriers may run them: "Nonscheduled or charter operations may also be conducted by these carriers." ([B]) The reporting rule covers scheduled flights: "Reportable flight for air transportation taking place on or after January 1, 2018 means any domestic nonstop scheduled passenger flight, including a mechanically delayed flight, held out to the public under the reporting carrier's code, to or from any U.S. large, medium, small, or non-hub airport as defined in 49 U.S.C. 47102." ([N], section 234.2, read on 22 December 2026) This is the reporting rule, not a BTS statement about this dataset.
 - **The date format differs from the dictionary:** both [A] and [E] say "Flight Date (yyyymmdd)" ([E]), but the files store dates as YYYY-MM-DD (prompt 2 check).
 - **One extra, empty column:** each file has 110 columns, the 109 documented fields plus one unnamed, empty column, because every line ends with a comma (prompt 2 check; tables above).
 - **January 2026 is present in `data/raw` but unused.** The study covers the hours of 2025, and prompt 4 found that no flight dated January 2026 is scheduled to land in 2025. The file is kept unchanged.
