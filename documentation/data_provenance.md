@@ -133,7 +133,7 @@ Compared by SHA-256 checksum. Nothing was replaced.
 
 ### Course fields
 
-Written by hand from the pages below, all read on 21 December 2026. Quotes are copied from the pages' text. **UNVERIFIED** marks an entry no page read supports; it is left for the analyst.
+Written by hand from the pages below, all read on 21 December 2026 except [L], read on 22 December 2026. Quotes are copied from the pages' text. Where no page read answers an entry, the entry says what was checked.
 
 - [A] Field list (landing page): https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr (copy: `data/raw/BTS_ontime_field_list_DL_SelectFields_FGJ.html`)
 - [B] Table profile: https://www.transtats.bts.gov/TableInfo.asp?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr&V0s1_b0yB=D
@@ -141,6 +141,7 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 - [D] TranStats Data Release History: https://www.transtats.bts.gov/releaseinfo.asp
 - [E] `readme.html`, inside each monthly zip
 - [F] Flight Delays at a Glance, monthly: https://www.transtats.bts.gov/HomeDrillChart_Month.asp, with Filter Year = 2024 and then 2025, All Airports, All Carriers, Operation = Arrivals
+- [L] National Transportation Library, U.S. Department of Transportation (DOT), "What is the copyright on Department of Transportation (DOT) publications?": https://transportation.libanswers.com/faq/156950 (last updated 21 October 2025)
 
 **Source and publisher.** The table "Reporting Carrier On-Time Performance (1987-present)", in the database "Airline On-Time Performance Data" on TranStats. Published by the Bureau of Transportation Statistics (BTS), U.S. Department of Transportation; the data come from BTS's Office of Airline Information.
 - "Reporting Carrier On-Time Performance (1987-present)" ([B]); "Data Profile: Airline On-Time Performance Data" ([C]); "Data Provider Agency OST_R/BTS" ([C]); "Data Provider Office Office of Airline Information" ([C]); page footer "U.S. DEPARTMENT OF TRANSPORTATION Bureau of Transportation Statistics" ([C]).
@@ -151,8 +152,8 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 - "Latest Available Data: October 2026" ([A]); "Latest Available Data October, 2026" ([B]); "Updated: 12/21/2026" ([D]); "Reporting Carrier On-Time Performance (1987-present) 10/2026 View reporting carriers 12/15/2026: 10/2026 added 11/19/2026: 9/2026 added" ([D]).
 
 **License and citation.**
-- **Terms of use: UNVERIFIED.** None of [A]–[F] states terms of use. Every page's footer links to the DOT "Web Policies and Notices" page, https://www.transportation.gov/web-policies, which refused automated access (HTTP 403) on 21 December 2026.
-- **Citation the publisher asks for: UNVERIFIED.** None of [A]–[F] gives or asks for a citation. BTS's main site, https://www.bts.gov/, refused automated access (HTTP 403).
+- **Terms of use:** "There are no copyright restrictions or charges for use of DOT publications." ([L]) None of [A]–[F] states terms of use. Every page's footer links to the DOT "Web Policies and Notices" page, https://www.transportation.gov/web-policies, which refused automated access (HTTP 403) on 21 December 2026.
+- **Citation the publisher asks for:** "Please properly cite any use of DOT publications." ([L]) It gives no form for the citation. None of [A]–[F] gives or asks for a citation. BTS's main site, https://www.bts.gov/, refused automated access (HTTP 403).
 - **Suggested citation.** This is built only from the names, addresses and dates on [A]–[C]. It is not in a form the publisher has been seen to ask for:
   Bureau of Transportation Statistics, U.S. Department of Transportation. *Reporting Carrier On-Time Performance (1987-present)* [data set]. Airline On-Time Performance Data, TranStats. Monthly files, December 2024 to December 2025. https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr. Downloaded 19 and 21 December 2026.
 
@@ -171,7 +172,7 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 - **Smaller carriers are missing:** only carriers with at least half of one percent of domestic scheduled passenger revenue report. "certified U.S. air carriers that account for at least half of one percent of domestic scheduled passenger revenues." ([C])
 - **Change in definition:** "In 2018 the percent changed from one percent to half of one percent." ([C]) This change predates the files used.
 - **International flights are absent:** "non-stop domestic flights" ([B]).
-- **Charter flights are absent: UNVERIFIED.** No page read says whether charter flights are included. The only mention is in the glossary on [B] and [C], which says certificated carriers may run them: "Nonscheduled or charter operations may also be conducted by these carriers." ([B])
+- **Charter flights:** [A]–[F] were checked, and BTS does not state on them whether charter flights are included. The only mention is in the glossary on [B] and [C], which says certificated carriers may run them: "Nonscheduled or charter operations may also be conducted by these carriers." ([B])
 - **The date format differs from the dictionary:** both [A] and [E] say "Flight Date (yyyymmdd)" ([E]), but the files store dates as YYYY-MM-DD (prompt 2 check).
 - **One extra, empty column:** each file has 110 columns, the 109 documented fields plus one unnamed, empty column, because every line ends with a comma (prompt 2 check; tables above).
 - **January 2026 is present in `data/raw` but unused.** The study covers the hours of 2025, and prompt 4 found that no flight dated January 2026 is scheduled to land in 2025. The file is kept unchanged.
@@ -211,13 +212,15 @@ Four lookups saved under section 1 also decode T-100 columns, because the T-100 
 
 ### Course fields
 
-Written by hand from the pages below, all read on 21 December 2026. Quotes are copied from the pages' text. **UNVERIFIED** marks an entry no page read supports; it is left for the analyst.
+Written by hand from the pages below, all read on 21 December 2026 except [L] and [M], read on 22 December 2026. Quotes are copied from the pages' text. Where no page read answers an entry, the entry says what was checked.
 
 - [G] Field list (landing page): https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45 (copy: `data/raw/BTS_T100_field_list_DL_SelectFields_FIM.html`)
 - [H] Table profile: https://www.transtats.bts.gov/TableInfo.asp?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45&V0s1_b0yB=D
 - [I] Database profile: https://www.transtats.bts.gov/DatabaseInfo.asp?QO_VQ=EED&Yv0x=D
 - [D] TranStats Data Release History: https://www.transtats.bts.gov/releaseinfo.asp
 - [J] Service-class lookup table: https://www.transtats.bts.gov/Download_Lookup.asp?Y11x72=Y_fReiVPR_PYNff (copy: `data/raw/L_SERVICE_CLASS.csv`)
+- [L] National Transportation Library, U.S. Department of Transportation (DOT), "What is the copyright on Department of Transportation (DOT) publications?": https://transportation.libanswers.com/faq/156950 (last updated 21 October 2025)
+- [M] 14 CFR 241, the reporting rule that [I] points to, 2025 edition: https://www.govinfo.gov/content/pkg/CFR-2025-title14-vol4/xml/CFR-2025-title14-vol4-part241.xml
 
 **Source and publisher.** The table "T-100 Domestic Segment (U.S. Carriers)", in the database "Air Carrier Statistics (Form 41 Traffic)- U.S. Carriers", also called the T-100 data bank, on TranStats. Published by BTS, U.S. Department of Transportation; the data come from BTS's Office of Airline Information.
 - "T-100 Domestic Segment (U.S. Carriers)" ([H]); "Data Profile: Air Carrier Statistics (Form 41 Traffic)- U.S. Carriers" ([I]); "The Air Carrier Statistics database, also known as the T-100 data bank, contains domestic and international airline market and segment data." ([I]); "Data Provider Office Office of Airline Information" ([I]).
@@ -228,8 +231,8 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 - "Latest Available Data: September 2026" ([G]); "Latest Available Data September, 2026" ([H]); "T-100 Domestic Segment (U.S. Carriers) 9/2026 View reporting carriers 12/10/2026: 9/2026 added 11/12/2026: 8/2026 added 10/2025 - 7/2026 updated" ([D]).
 
 **License and citation.**
-- **Terms of use: UNVERIFIED.** As for the on-time data: none of [G]–[J] or [D] states terms of use, and the DOT "Web Policies and Notices" page their footers link to refused automated access (HTTP 403).
-- **Citation the publisher asks for: UNVERIFIED.** None of these pages gives or asks for a citation.
+- **Terms of use:** as for the on-time data: "There are no copyright restrictions or charges for use of DOT publications." ([L]) None of [G]–[J] or [D] states terms of use, and the DOT "Web Policies and Notices" page their footers link to refused automated access (HTTP 403).
+- **Citation the publisher asks for:** "Please properly cite any use of DOT publications." ([L]) It gives no form for the citation. None of [G]–[J] or [D] gives or asks for a citation.
 - **Suggested citation.** This is built only from the names, addresses and dates on [G]–[I]. It is not in a form the publisher has been seen to ask for:
   Bureau of Transportation Statistics, U.S. Department of Transportation. *T-100 Domestic Segment (U.S. Carriers)* [data set]. Air Carrier Statistics (Form 41 Traffic) – U.S. Carriers, TranStats. Year 2025, all months. https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FIM&QO_fu146_anzr=Nv4%20Pn44vr45. Downloaded 21 December 2026.
 
@@ -238,7 +241,7 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 **File facts.** These are in "Download facts" above: 455,832 rows × 13 columns, covering the 12 months of 2025. Rows by service class: F 358,904; G 33,488; L 53,905; P 9,535.
 
 **What it covers.**
-- **One row: UNVERIFIED as a stated definition.** [H] lists what the data are broken down by: "This table contains domestic non-stop segment data reported by U.S. air carriers, including carrier, origin, destination, aircraft type and service class" ([H]). The project's check found that up to 9 rows share the same carrier, origin, destination, month and class among the 13 downloaded fields; aircraft type was not downloaded (proposal, section 2).
+- **One row:** the reporting rule says how carriers add up each month's flights: "The nonstop segment information that must be summarized by equipment type, within class of service, within pair-of-points, without regard to individual flight numbers." ([M], section 19-2(d)) [H] lists what the data are broken down by: "This table contains domestic non-stop segment data reported by U.S. air carriers, including carrier, origin, destination, aircraft type and service class" ([H]). The project's check found that up to 9 rows share the same carrier, origin, destination, month and class among the 13 downloaded fields; aircraft type was not downloaded (proposal, section 2).
 - **Period:** 2025, all months: the analyst's form choices, and the `YEAR` and `MONTH` columns.
 - **Place:** "when both origin and destination airports are located within the boundaries of the United States and its territories." ([H])
 - **Population:** "Certificated U.S. air carriers report monthly air carrier traffic information using Form T-100." ([I]) Under "Coverage": "Large certified carriers hold Certificates of Public Convenience and Necessity issued by the U.S. Department of Transportation authorizing the performance of air transportation with annual operating revenues of $20 million or more." ([I])
@@ -249,7 +252,7 @@ Written by hand from the pages below, all read on 21 December 2026. Quotes are c
 - **International flights are absent:** "when both origin and destination airports are located within the boundaries of the United States and its territories." ([H])
 - **Non-scheduled flights are NOT absent from this file.** It holds 53,905 rows of class L, `"L","Non-Scheduled Civilian Passenger/ Cargo Service L"` ([J]), carrying 3,311,351 passengers, as well as cargo classes G and P. The project uses class F only, `"F","Scheduled Passenger/ Cargo Service F"` ([J]) (prompt 6). No page read uses the word "charter" for these classes.
 - **Monthly totals, not single flights:** carriers "report monthly air carrier traffic information" ([I]). So the project's passengers per flight is a route-month average (proposal, section 4).
-- **Which carriers are missing: UNVERIFIED.** The "Coverage" sentence describes large certified carriers with $20 million or more in annual operating revenue. No page read says whether smaller carriers appear in this table.
+- **Which carriers are missing:** the reporting rule covers "Each large certificated U.S. air carrier" ([M], section 19-1(a)), and the "Coverage" sentence describes large certified carriers with $20 million or more in annual operating revenue. [G]–[J] and [M] were checked, and they do not state whether smaller carriers appear in this table.
 - **Rows are not unique in the 13 downloaded fields,** because aircraft type was not downloaded (proposal, section 2).
 
 
@@ -295,7 +298,7 @@ The calendar file lists 12 events dated 2025.
 
 ### Course fields
 
-Written by hand from the page below, read on 21 December 2026. Quotes are copied from the page's text. **UNVERIFIED** marks an entry the page does not support; it is left for the analyst.
+Written by hand from the page below, read on 21 December 2026. Quotes are copied from the page's text. Where the page does not answer an entry, the entry says what was checked.
 
 - [K] Federal Holidays: https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/ (copies: `data/raw/OPM_federal_holidays.html` and `data/raw/OPM_federal_holidays.ics`)
 
@@ -303,11 +306,11 @@ Written by hand from the page below, read on 21 December 2026. Quotes are copied
 
 **Address and date.** The page and its calendar file were downloaded by the script; addresses and times are in "Download facts" above. The calendar file is the page's own download: "Download iCalendar (.ICS) file for displayed years" ([K]).
 
-**Version: UNVERIFIED.** The page shows no release, "last updated" or review date. The 2025 tab is one of 20 years shown, 2011 to 2030.
+**Version.** The page was checked, and OPM does not state a release, "last updated" or review date on it. The 2025 tab is one of 20 years shown, 2011 to 2030.
 
 **License and citation.**
-- **Terms of use: UNVERIFIED.** The page states no terms of use. Its footer links only to OPM's privacy-program and accessibility pages.
-- **Citation the publisher asks for: UNVERIFIED.** The page gives none.
+- **Terms of use:** the page was checked, footer included, and OPM does not state terms of use on it.
+- **Citation the publisher asks for:** the page was checked, and OPM does not state one on it.
 - **Suggested citation.** This is built only from the page's title, caption and address. It is not in a form the publisher has been seen to ask for:
   U.S. Office of Personnel Management. "Federal Holidays: 2025 Holiday Schedule." https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/. Accessed 21 December 2026.
 

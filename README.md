@@ -34,9 +34,9 @@ The raw files are not in this repository. `scripts/01_download.py` gets them and
 
 | Source | What it holds | How it is obtained | Terms of use, as recorded |
 |---|---|---|---|
-| Bureau of Transportation Statistics (BTS): Reporting Carrier On-Time Performance | Single flights, December 2024 to December 2025 (13 monthly files) | Downloaded and unzipped by the script | **UNVERIFIED.** None of the pages read states terms of use |
-| BTS: T-100 Domestic Segment (U.S. Carriers) | Passengers and departures by airline, route and month, 2025 | The script fills in BTS's form. If that fails, by hand: see step 4 below | **UNVERIFIED.** None of the pages read states terms of use |
-| U.S. Office of Personnel Management (OPM): Federal Holidays | The 11 federal holiday dates of 2025 | Downloaded by the script | **UNVERIFIED.** The page states no terms of use |
+| Bureau of Transportation Statistics (BTS): Reporting Carrier On-Time Performance | Single flights, December 2024 to December 2025 (13 monthly files) | Downloaded and unzipped by the script | "There are no copyright restrictions or charges for use of DOT publications"; asks to be cited ([National Transportation Library](https://transportation.libanswers.com/faq/156950)) |
+| BTS: T-100 Domestic Segment (U.S. Carriers) | Passengers and departures by airline, route and month, 2025 | The script fills in BTS's form. If that fails, by hand: see step 4 below | "There are no copyright restrictions or charges for use of DOT publications"; asks to be cited ([National Transportation Library](https://transportation.libanswers.com/faq/156950)) |
+| U.S. Office of Personnel Management (OPM): Federal Holidays | The 11 federal holiday dates of 2025 | Downloaded by the script | The page was checked, footer included, and OPM does not state terms of use on it |
 
 BTS lookup tables and the two BTS field-list pages are saved with them as data dictionaries.
 
